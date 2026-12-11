@@ -92,7 +92,7 @@ class ActivityLogService
 
     protected function resolveLogName(Model $subject): string
     {
-        // user -> user, OrganizationUnit -> organization_unit
+        // user -> user
         return Str::snake(class_basename($subject));
     }
 

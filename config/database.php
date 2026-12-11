@@ -98,6 +98,20 @@ return [
             'sslmode' => 'prefer',
         ],
 
+        'db_user' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_USER_HOST', '127.0.0.1'),
+            'port' => env('DB_USER_PORT', '5432'),
+            'database' => env('DB_USER_NAME', 'db_user'),
+            'username' => env('DB_USER_USER', 'postgres'),
+            'password' => env('DB_USER_PASSWORD', ''),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => 'prefer',
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),

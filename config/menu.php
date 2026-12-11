@@ -38,7 +38,14 @@ return [
                 'permissions' => ['manage_users', 'manage_roles'],
                 'children' => [
                     [
-                        'label' => 'Users',
+                        'label' => 'Pengguna (db_user)',
+                        'icon' => 'bi-people-fill',
+                        'route' => 'directory-users.index',
+                        'route_pattern' => 'directory-users.*',
+                        'permission' => 'manage_users',
+                    ],
+                    [
+                        'label' => 'Akses Pengguna',
                         'icon' => 'bi-person-fill-gear',
                         'route' => 'users.index',
                         'route_pattern' => 'users.*',
@@ -56,28 +63,14 @@ return [
         ],
     ],
     [
-        'title' => 'Organisasi',
+        'title' => 'Data Master',
         'menus' => [
             [
-                'label' => 'Organisasi',
+                'label' => 'Unit (db_user)',
                 'icon' => 'bi-buildings-fill',
-                'permissions' => ['manage_organization_types', 'manage_organization_units'],
-                'children' => [
-                    [
-                        'label' => 'Tipe Organisasi',
-                        'icon' => 'bi-diagram-3-fill',
-                        'route' => 'organization-types.index',
-                        'route_pattern' => 'organization-types.*',
-                        'permission' => 'manage_organization_types',
-                    ],
-                    [
-                        'label' => 'Unit Organisasi',
-                        'icon' => 'bi-buildings-fill',
-                        'route' => 'organization-units.index',
-                        'route_pattern' => 'organization-units.*',
-                        'permission' => 'manage_organization_units',
-                    ],
-                ],
+                'route' => 'units.index',
+                'route_pattern' => 'units.*',
+                'permission' => 'manage_users',
             ],
         ],
     ],

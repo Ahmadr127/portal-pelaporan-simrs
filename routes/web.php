@@ -5,9 +5,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\RoleController;
-use App\Http\Controllers\OrganizationTypeController;
-use App\Http\Controllers\OrganizationUnitController;
+use App\Http\Controllers\UnitDirectoryController;
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\DirectoryUserController;
 
 /*
 |--------------------------------------------------------------------------
@@ -28,8 +28,6 @@ Route::get('/', function () {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
-    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register']);
 });
 
 // Protected routes
@@ -40,9 +38,18 @@ Route::middleware('auth')->group(function () {
     // Profile routes
     Route::get('/profile', [App\Http\Controllers\ProfileController::class, 'index'])->name('profile.index');
 
-    // User Management routes
+    // User Management routes (profil akses lokal)
     Route::middleware('permission:manage_users')->group(function () {
-        Route::resource('users', UserController::class);
+        Route::resource('users', UserController::class)->only(['index', 'edit', 'update']);
+
+        // CRUD penuh pengguna db_user (sumber kebenaran).
+        Route::get('directory-users', [DirectoryUserController::class, 'index'])->name('directory-users.index');
+        Route::get('directory-users/create', [DirectoryUserController::class, 'create'])->name('directory-users.create');
+        Route::post('directory-users', [DirectoryUserController::class, 'store'])->name('directory-users.store');
+        Route::get('directory-users/{directoryUser}', [DirectoryUserController::class, 'show'])->name('directory-users.show')->whereNumber('directoryUser');
+        Route::get('directory-users/{directoryUser}/edit', [DirectoryUserController::class, 'edit'])->name('directory-users.edit')->whereNumber('directoryUser');
+        Route::put('directory-users/{directoryUser}', [DirectoryUserController::class, 'update'])->name('directory-users.update')->whereNumber('directoryUser');
+        Route::delete('directory-users/{directoryUser}', [DirectoryUserController::class, 'destroy'])->name('directory-users.destroy')->whereNumber('directoryUser');
     });
 
     // Audit Log routes
@@ -63,22 +70,10 @@ Route::middleware('auth')->group(function () {
     // Permission Management routes
     // Dihapus: permission dikelola lewat matriks di halaman Roles.
 
-    // Organization Type Management routes
-    Route::middleware('permission:manage_organization_types')->group(function () {
-        Route::resource('organization-types', OrganizationTypeController::class);
-    });
-
-    // Organization Unit Management routes
-    Route::middleware('permission:manage_organization_units')->group(function () {
-        Route::resource('organization-units', OrganizationUnitController::class);
-        
-        // Member management routes
-        Route::post('organization-units/{organization_unit}/members', [OrganizationUnitController::class, 'addMember'])
-            ->name('organization-units.add-member');
-        Route::delete('organization-units/{organization_unit}/members/{user}', [OrganizationUnitController::class, 'removeMember'])
-            ->name('organization-units.remove-member');
-        Route::patch('organization-units/{organization_unit}/head', [OrganizationUnitController::class, 'updateHead'])
-            ->name('organization-units.update-head');
+    // Unit (read-only, sumber: db_user.units)
+    Route::middleware('permission:manage_users')->group(function () {
+        Route::get('units', [UnitDirectoryController::class, 'index'])->name('units.index');
+        Route::get('units/{unit}', [UnitDirectoryController::class, 'show'])->name('units.show')->whereNumber('unit');
     });
 
 });
