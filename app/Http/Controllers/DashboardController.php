@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\OrganizationUnit;
+use App\Models\ComplaintReport;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
-use Illuminate\Http\Request;
+use App\Services\Integration\DbUserService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class DashboardController extends Controller
 {
+    public function __construct(private readonly DbUserService $dbUsers) {}
+
     public function index()
     {
         $user = Auth::user();
@@ -19,30 +23,51 @@ class DashboardController extends Controller
             ['label' => 'Pengguna', 'value' => User::count(), 'icon' => 'bi-people-fill', 'color' => 'bg-sp-primary'],
             ['label' => 'Roles', 'value' => Role::count(), 'icon' => 'bi-person-fill-check', 'color' => 'bg-blue-500'],
             ['label' => 'Permissions', 'value' => Permission::count(), 'icon' => 'bi-key-fill', 'color' => 'bg-purple-500'],
-            ['label' => 'Unit Organisasi', 'value' => OrganizationUnit::count(), 'icon' => 'bi-buildings-fill', 'color' => 'bg-emerald-500'],
+            ['label' => 'Total Pelaporan', 'value' => ComplaintReport::count(), 'icon' => 'bi-clipboard2-pulse-fill', 'color' => 'bg-emerald-500'],
         ];
 
-        // Chart data: pengguna baru per bulan (6 bulan terakhir)
-        $chartLabels = [];
-        $chartData = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $chartLabels[] = now()->subMonths($i)->translatedFormat('M Y');
-            $chartData[] = User::whereBetween('created_at', [
-                now()->subMonths($i)->startOfMonth(),
-                now()->subMonths($i)->endOfMonth(),
-            ])->count();
+        // Jumlah pelaporan per unit
+        $reportsPerUnit = ComplaintReport::select('unit_name', DB::raw('count(*) as total'))
+            ->groupBy('unit_name')
+            ->orderByDesc('total')
+            ->limit(10)
+            ->get();
+
+        $unitChartLabels = $reportsPerUnit->map(fn ($r) => $r->unit_name ?: 'Tanpa Unit')->values()->all();
+        $unitChartData = $reportsPerUnit->map(fn ($r) => (int) $r->total)->values()->all();
+
+        // Recent pelaporan per unit per bulan (bulan ini & 2 bulan sebelumnya, per unit)
+        $recentPerUnitMonth = ComplaintReport::select(
+                DB::raw("to_char(created_at, 'YYYY-MM') as bulan"),
+                'unit_name',
+                DB::raw('count(*) as total')
+            )
+            ->where('created_at', '>=', now()->startOfMonth()->subMonths(2))
+            ->groupBy('bulan', 'unit_name')
+            ->orderByDesc('bulan')
+            ->orderByDesc('total')
+            ->get();
+
+        $recentReports = ComplaintReport::with(['creator', 'category', 'items.category'])
+            ->latest()
+            ->limit(10)
+            ->get();
+
+        $dbUnitCount = 0;
+        try {
+            $dbUnitCount = $this->dbUsers->units()->count();
+        } catch (Throwable) {
+            $dbUnitCount = 0;
         }
 
-        // Data untuk tabel dengan pencarian per kolom
-        $tableRows = User::with('role')->limit(50)->get()->map(fn($u) => [
-            'name' => $u->name,
-            'nik' => $u->nik ?? '-',
-            'username' => $u->username,
-            'email' => $u->email,
-            'role' => $u->role->display_name ?? '-',
-            'created_at' => $u->created_at->format('d/m/Y'),
-        ])->toArray();
-
-        return view('dashboard', compact('user', 'stats', 'chartLabels', 'chartData', 'tableRows'));
+        return view('dashboard', compact(
+            'user',
+            'stats',
+            'unitChartLabels',
+            'unitChartData',
+            'recentPerUnitMonth',
+            'recentReports',
+            'dbUnitCount'
+        ));
     }
 }

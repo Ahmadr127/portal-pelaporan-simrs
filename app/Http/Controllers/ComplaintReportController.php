@@ -1,0 +1,251 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ComplaintCategory;
+use App\Models\ComplaintReport;
+use App\Models\ComplaintReportAttachment;
+use App\Services\Integration\DbUserService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Throwable;
+
+class ComplaintReportController extends Controller
+{
+    public function __construct(private readonly DbUserService $dbUsers) {}
+
+    public function index(Request $request)
+    {
+        $query = ComplaintReport::with(['creator.role', 'category', 'items.category'])->latest();
+
+        if ($request->filled('search')) {
+            $s = trim((string) $request->search);
+            $query->where(function ($q) use ($s) {
+                $q->where('keluhan', 'ilike', "%{$s}%")
+                    ->orWhere('kategori_keluhan', 'ilike', "%{$s}%")
+                    ->orWhere('unit_name', 'ilike', "%{$s}%")
+                    ->orWhereHas('items', function ($iq) use ($s) {
+                        $iq->where('keluhan', 'ilike', "%{$s}%")
+                            ->orWhere('kategori_keluhan', 'ilike', "%{$s}%");
+                    });
+            });
+        }
+        if ($request->filled('category_id')) {
+            $query->where(function ($q) use ($request) {
+                $q->where('category_id', $request->category_id)
+                    ->orWhereHas('items', fn ($iq) => $iq->where('category_id', $request->category_id));
+            });
+        }
+        if ($request->filled('unit_id')) {
+            $query->where('unit_id', $request->unit_id);
+        }
+        if ($request->filled('month')) {
+            $month = (string) $request->month;
+            if (preg_match('/^\d{4}-\d{2}$/', $month)) {
+                $query->whereRaw("to_char(created_at, 'YYYY-MM') = ?", [$month]);
+            }
+        }
+
+        $reports = $query->paginate(15)->withQueryString();
+        $categories = ComplaintCategory::orderBy('name')->get();
+
+        $units = collect();
+        try {
+            $units = $this->dbUsers->units();
+        } catch (Throwable) {
+            $units = collect();
+        }
+
+        return view('complaint-reports.index', [
+            'reports' => $reports,
+            'categories' => $categories,
+            'units' => $units,
+            'filters' => $request->only(['search', 'category_id', 'unit_id', 'month']),
+        ]);
+    }
+
+    public function create()
+    {
+        return view('complaint-reports.create', $this->formData());
+    }
+
+    public function store(Request $request)
+    {
+        $data = $this->validated($request);
+        $unitName = $this->resolveUnitName($data['unit_id'] ?? null);
+
+        DB::transaction(function () use ($request, $data, $unitName) {
+            $firstItem = $data['items'][0];
+            $firstCategory = ComplaintCategory::find($firstItem['category_id']);
+
+            $report = ComplaintReport::create([
+                'keluhan' => $firstItem['keluhan'],
+                'category_id' => $firstCategory?->id,
+                'kategori_keluhan' => $firstCategory?->name,
+                'unit_id' => $data['unit_id'] ?: null,
+                'unit_name' => $unitName,
+                'created_by' => auth()->id(),
+            ]);
+
+            $this->syncItems($report, $data['items']);
+            $this->storeAttachments($report, $request);
+        });
+
+        return redirect()->route('complaint-reports.index')->with('success', 'Pelaporan berhasil dikirim.');
+    }
+
+    public function show(ComplaintReport $complaintReport)
+    {
+        $complaintReport->load(['creator.role', 'category', 'items.category', 'attachments']);
+
+        return view('complaint-reports.show', compact('complaintReport'));
+    }
+
+    public function edit(ComplaintReport $complaintReport)
+    {
+        $complaintReport->load(['items', 'attachments']);
+
+        return view('complaint-reports.edit', array_merge(
+            ['complaintReport' => $complaintReport],
+            $this->formData()
+        ));
+    }
+
+    public function update(Request $request, ComplaintReport $complaintReport)
+    {
+        $data = $this->validated($request);
+        $unitName = $this->resolveUnitName($data['unit_id'] ?? null);
+
+        DB::transaction(function () use ($request, $complaintReport, $data, $unitName) {
+            $firstItem = $data['items'][0];
+            $firstCategory = ComplaintCategory::find($firstItem['category_id']);
+
+            $complaintReport->update([
+                'keluhan' => $firstItem['keluhan'],
+                'category_id' => $firstCategory?->id,
+                'kategori_keluhan' => $firstCategory?->name,
+                'unit_id' => $data['unit_id'] ?: null,
+                'unit_name' => $unitName,
+            ]);
+
+            $complaintReport->items()->delete();
+            $this->syncItems($complaintReport, $data['items']);
+            $this->storeAttachments($complaintReport, $request);
+            $this->deleteMarkedAttachments($complaintReport, $request);
+        });
+
+        return redirect()->route('complaint-reports.index')->with('success', 'Pelaporan berhasil diperbarui.');
+    }
+
+    public function destroy(ComplaintReport $complaintReport)
+    {
+        foreach ($complaintReport->attachments as $attachment) {
+            Storage::disk('public')->delete($attachment->file_path);
+        }
+        $complaintReport->delete();
+
+        return redirect()->route('complaint-reports.index')->with('success', 'Pelaporan berhasil dihapus.');
+    }
+
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'unit_id' => ['required', 'integer'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.category_id' => ['required', 'integer', Rule::exists('complaint_categories', 'id')->where('is_active', true)],
+            'items.*.keluhan' => ['required', 'string', 'max:5000'],
+            'attachments' => ['nullable', 'array'],
+            'attachments.*' => ['file', 'max:5120', 'mimes:jpg,jpeg,png,pdf,doc,docx,xls,xlsx'],
+            'remove_attachments' => ['nullable', 'array'],
+            'remove_attachments.*' => ['integer'],
+        ], [
+            'unit_id.required' => 'Unit wajib dipilih.',
+            'items.required' => 'Minimal satu keluhan harus diisi.',
+            'items.min' => 'Minimal satu keluhan harus diisi.',
+            'items.*.category_id.required' => 'Kategori keluhan wajib dipilih.',
+            'items.*.category_id.exists' => 'Kategori keluhan tidak valid/aktif.',
+            'items.*.keluhan.required' => 'Keluhan wajib diisi.',
+            'attachments.*.max' => 'Ukuran lampiran maksimal 5MB.',
+            'attachments.*.mimes' => 'Format lampiran harus jpg/jpeg/png/pdf/doc/docx/xls/xlsx.',
+        ]);
+    }
+
+    private function formData(): array
+    {
+        $units = collect();
+        $unitsError = null;
+        try {
+            $units = $this->dbUsers->units();
+        } catch (Throwable $e) {
+            $unitsError = $e->getMessage();
+        }
+
+        return [
+            'categories' => ComplaintCategory::where('is_active', true)->orderBy('name')->get(),
+            'units' => $units,
+            'unitsError' => $unitsError,
+        ];
+    }
+
+    private function resolveUnitName($unitId): ?string
+    {
+        if (empty($unitId)) {
+            return null;
+        }
+
+        try {
+            $units = $this->dbUsers->units();
+            $match = $units->firstWhere('id', (int) $unitId);
+
+            return $match->nama_unit ?? null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private function syncItems(ComplaintReport $report, array $items): void
+    {
+        $categoryNames = ComplaintCategory::whereIn('id', collect($items)->pluck('category_id')->filter()->all())
+            ->pluck('name', 'id');
+
+        foreach ($items as $item) {
+            $report->items()->create([
+                'category_id' => $item['category_id'],
+                'kategori_keluhan' => $categoryNames[$item['category_id']] ?? null,
+                'keluhan' => $item['keluhan'],
+            ]);
+        }
+    }
+
+    private function storeAttachments(ComplaintReport $report, Request $request): void
+    {
+        foreach ($request->file('attachments', []) as $file) {
+            if (! $file) {
+                continue;
+            }
+            $path = $file->store('complaint-attachments', 'public');
+            $report->attachments()->create([
+                'file_path' => $path,
+                'file_name' => $file->getClientOriginalName(),
+                'mime_type' => $file->getClientMimeType(),
+                'file_size' => $file->getSize(),
+            ]);
+        }
+    }
+
+    private function deleteMarkedAttachments(ComplaintReport $report, Request $request): void
+    {
+        $ids = collect($request->input('remove_attachments', []))->filter()->map(fn ($id) => (int) $id)->all();
+        if ($ids === []) {
+            return;
+        }
+
+        $attachments = $report->attachments()->whereIn('id', $ids)->get();
+        foreach ($attachments as $attachment) {
+            Storage::disk('public')->delete($attachment->file_path);
+            $attachment->delete();
+        }
+    }
+}

@@ -15,6 +15,8 @@ class RolePermissionSeeder extends Seeder
             ['name' => 'view_dashboard', 'display_name' => 'Lihat Dashboard', 'description' => 'Melihat halaman dashboard'],
             ['name' => 'manage_users', 'display_name' => 'Kelola Users', 'description' => 'Mengelola pengguna db_user dan akses aplikasi'],
             ['name' => 'view_activity_logs', 'display_name' => 'Lihat Audit Log', 'description' => 'Melihat audit log'],
+            ['name' => 'manage_complaint_reports', 'display_name' => 'Kelola Pelaporan', 'description' => 'Membuat dan mengelola pelaporan keluhan'],
+            ['name' => 'manage_complaint_categories', 'display_name' => 'Kelola Kategori Keluhan', 'description' => 'Mengelola kategori keluhan dinamis'],
         ];
 
         foreach ($permissions as $permission) {

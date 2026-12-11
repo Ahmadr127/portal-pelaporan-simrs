@@ -8,6 +8,8 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UnitDirectoryController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\DirectoryUserController;
+use App\Http\Controllers\ComplaintCategoryController;
+use App\Http\Controllers\ComplaintReportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -74,6 +76,16 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:manage_users')->group(function () {
         Route::get('units', [UnitDirectoryController::class, 'index'])->name('units.index');
         Route::get('units/{unit}', [UnitDirectoryController::class, 'show'])->name('units.show')->whereNumber('unit');
+    });
+
+    // Kategori keluhan (dinamis)
+    Route::middleware('permission:manage_complaint_categories')->group(function () {
+        Route::resource('complaint-categories', ComplaintCategoryController::class)->except(['show']);
+    });
+
+    // Pelaporan keluhan
+    Route::middleware('permission:manage_complaint_reports')->group(function () {
+        Route::resource('complaint-reports', ComplaintReportController::class);
     });
 
 });
