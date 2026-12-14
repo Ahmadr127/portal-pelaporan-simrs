@@ -15,10 +15,10 @@
             @if(isset($subject))
                 Log {{ class_basename($subject) }}: {{ $subject->name ?? $subject->title ?? '#'.$subject->id }}
             @else
-                Audit Log - Update & Delete
+                Audit Log
             @endif
         </x-slot>
-        <x-slot name="subtitle">Riwayat lengkap perubahan data: data lama, waktu, dan pelaku (by user)</x-slot>
+        <x-slot name="subtitle">Riwayat lengkap pembuatan, perubahan, dan penghapusan data beserta pelakunya.</x-slot>
 
         {{-- Filter --}}
         <x-table-filter search-placeholder="Cari deskripsi, log_name, event..." />
@@ -62,7 +62,9 @@
                     <div class="text-xs text-gray-500">{{ $log->created_at->diffForHumans() }}</div>
                 </td>
                 <td class="px-4 py-3 whitespace-nowrap">
-                    @if($log->event==='updated')
+                    @if($log->event==='created')
+                        <span class="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">CREATE</span>
+                    @elseif($log->event==='updated')
                         <span class="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">UPDATE</span>
                     @elseif($log->event==='deleted')
                         <span class="inline-flex px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-800">DELETE</span>

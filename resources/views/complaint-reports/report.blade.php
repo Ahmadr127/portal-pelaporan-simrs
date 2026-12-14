@@ -8,6 +8,15 @@
         <x-slot name="title">Report Pelaporan</x-slot>
         <x-slot name="subtitle">Seluruh pelaporan keluhan dari semua pengguna.</x-slot>
         <x-slot name="actions">
+            @php
+                $exportParams = array_filter($filters, fn ($value) => $value !== null && $value !== '');
+            @endphp
+            <a href="{{ route('report-complaints.export.pdf', $exportParams) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-red-600 border border-red-200 rounded-md bg-white hover:bg-red-50 transition-colors">
+                <i class="bi bi-file-earmark-pdf"></i> PDF
+            </a>
+            <a href="{{ route('report-complaints.export.excel', $exportParams) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-emerald-700 border border-emerald-200 rounded-md bg-white hover:bg-emerald-50 transition-colors">
+                <i class="bi bi-file-earmark-excel"></i> Excel
+            </a>
             <a href="{{ route('complaint-reports.index') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-gray-600 border border-gray-300 rounded-md bg-white hover:bg-gray-50 transition-colors">
                 <i class="bi bi-person-lines-fill"></i> Pelaporan Saya
             </a>
@@ -18,8 +27,17 @@
             @endif
         </x-slot>
 
-        <form method="GET" class="px-4 py-3 border-b border-gray-100 grid grid-cols-1 md:grid-cols-4 gap-2 items-end">
-            <div class="md:col-span-2">
+        @php
+            $unitOptions = collect([['value' => '', 'label' => 'Semua Unit', 'search' => 'Semua Unit']])
+                ->concat(collect($units)->map(fn ($unit) => [
+                    'value' => (string) $unit->id,
+                    'label' => $unit->nama_unit.($unit->kode_unit ? ' ('.$unit->kode_unit.')' : ''),
+                    'search' => $unit->nama_unit,
+                ]));
+        @endphp
+
+        <form method="GET" class="px-4 py-3 border-b border-gray-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
+            <div class="sm:col-span-2">
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Cari</label>
                 <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Keluhan / kategori / unit / pelapor..."
                        class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
@@ -35,18 +53,25 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Unit</label>
-                <select name="unit_id" class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md">
-                    <option value="">Semua</option>
-                    @foreach($units as $unit)
-                        <option value="{{ $unit->id }}" @selected((string)($filters['unit_id'] ?? '') === (string)$unit->id)>{{ $unit->nama_unit }}</option>
-                    @endforeach
-                </select>
+                <x-searchable-select
+                    name="unit_id"
+                    :options="$unitOptions"
+                    :selected="$filters['unit_id'] ?? ''"
+                    placeholder="Semua Unit"
+                    class="mb-0"
+                />
             </div>
             <div>
-                <label class="block text-xs font-semibold text-gray-600 mb-1">Bulan</label>
-                <input type="month" name="month" value="{{ $filters['month'] ?? '' }}" class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md">
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Dari Tanggal</label>
+                <input type="date" name="date_from" value="{{ $filters['date_from'] ?? '' }}"
+                       class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
             </div>
-            <div class="flex items-end gap-2">
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Sampai Tanggal</label>
+                <input type="date" name="date_to" value="{{ $filters['date_to'] ?? '' }}"
+                       class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+            </div>
+            <div class="sm:col-span-2 lg:col-span-6 flex items-center justify-end gap-2 pt-1">
                 <button class="px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark"><i class="bi bi-search"></i> Filter</button>
                 <a href="{{ route('report-complaints.index') }}" class="px-3 py-1.5 text-sm font-semibold text-gray-600 border border-gray-300 rounded-md bg-white hover:bg-gray-50">Reset</a>
             </div>

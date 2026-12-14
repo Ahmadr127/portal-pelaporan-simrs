@@ -14,7 +14,17 @@
     <x-card>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             <div><span class="font-semibold">Waktu:</span> {{ $activityLog->created_at->format('d/m/Y H:i:s') }} ({{ $activityLog->created_at->diffForHumans() }})</div>
-            <div><span class="font-semibold">Event:</span> <span class="px-2 py-0.5 rounded-full text-xs font-bold {{ $activityLog->event==='updated' ? 'bg-blue-100 text-blue-800' : 'bg-red-100 text-red-800' }}">{{ strtoupper($activityLog->event) }}</span></div>
+            <div><span class="font-semibold">Event:</span>
+                @php
+                    $eventClass = match ($activityLog->event) {
+                        'created' => 'bg-emerald-100 text-emerald-800',
+                        'updated' => 'bg-blue-100 text-blue-800',
+                        'deleted' => 'bg-red-100 text-red-800',
+                        default => 'bg-gray-100 text-gray-800',
+                    };
+                @endphp
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold {{ $eventClass }}">{{ strtoupper($activityLog->event) }}</span>
+            </div>
             <div><span class="font-semibold">Model:</span> {{ class_basename($activityLog->subject_type) }} #{{ $activityLog->subject_id }} ({{ $activityLog->log_name }})</div>
             <div><span class="font-semibold">Deskripsi:</span> {{ $activityLog->description }}</div>
             <div><span class="font-semibold">By User:</span> {{ $activityLog->causer?->name ?? 'System' }} @if($activityLog->causer) <span class="text-gray-500">({{ $activityLog->causer->email }}) ID: {{ $activityLog->causer_id }}</span> @endif</div>
@@ -29,7 +39,25 @@
         $diff = $props['diff'] ?? [];
     @endphp
 
-    @if($activityLog->event === 'updated')
+    @if($activityLog->event === 'created')
+        <x-card padding="false">
+            <x-slot name="title">Data Dibuat (NEW)</x-slot>
+            <x-slot name="subtitle">Data lengkap saat dibuat oleh {{ $activityLog->causer?->name ?? 'System' }} pada {{ $activityLog->created_at->format('d/m/Y H:i:s') }}</x-slot>
+            <div class="p-4">
+                <pre class="text-xs bg-emerald-50 p-3 rounded border overflow-auto max-h-[500px]">{{ json_encode($new, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
+            </div>
+            <div class="px-4 pb-4">
+                <table class="w-full text-xs border">
+                    <thead class="bg-gray-100"><tr><th class="px-2 py-1 text-left">Field</th><th class="px-2 py-1 text-left">Value</th></tr></thead>
+                    <tbody>
+                        @foreach($new as $k=>$v)
+                        <tr class="border-t"><td class="px-2 py-1 font-mono font-semibold">{{ $k }}</td><td class="px-2 py-1 break-all">{{ is_array($v) ? json_encode($v, JSON_UNESCAPED_UNICODE) : ($v ?? '-') }}</td></tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </x-card>
+    @elseif($activityLog->event === 'updated')
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <x-card padding="false">
                 <x-slot name="title">Data Sebelumnya (OLD)</x-slot>

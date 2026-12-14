@@ -8,7 +8,7 @@
 
 <div {{ $attributes->merge(['class' => 'bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden']) }}>
     @if($title || !empty($actions))
-        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+        <div class="flex flex-col gap-2 px-4 py-3 border-b border-gray-100 sm:flex-row sm:items-center sm:justify-between">
             <div class="min-w-0">
                 @if($title)
                     <h5 class="font-bold text-sp-navy">{{ $title }}</h5>
@@ -18,7 +18,7 @@
                 @endif
             </div>
             @if(!empty($actions))
-                <div class="flex items-center gap-2 flex-shrink-0">{{ $actions }}</div>
+                <div class="flex flex-wrap items-center gap-2 sm:flex-shrink-0 sm:justify-end">{{ $actions }}</div>
             @endif
         </div>
     @endif

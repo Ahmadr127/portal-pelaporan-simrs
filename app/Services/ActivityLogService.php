@@ -15,6 +15,25 @@ class ActivityLogService
     protected array $hiddenFields = ['password', 'remember_token', 'email_verified_at'];
 
     /**
+     * Log untuk event created - menyimpan snapshot atribut awal.
+     */
+    public function logCreated(Model $subject, ?string $description = null): ActivityLog
+    {
+        $attributes = $this->filterHidden($subject->toArray());
+
+        return $this->store(
+            logName: $this->resolveLogName($subject),
+            event: 'created',
+            description: $description ?? $this->defaultDescription($subject, 'created'),
+            subject: $subject,
+            properties: [
+                'new' => $attributes,
+                'attributes' => $attributes,
+            ]
+        );
+    }
+
+    /**
      * Log untuk event updated - menyimpan old & new + diff
      */
     public function logUpdated(Model $subject, array $oldData, array $newData, ?string $description = null): ActivityLog
@@ -98,8 +117,27 @@ class ActivityLogService
 
     protected function defaultDescription(Model $subject, string $event): string
     {
-        $name = $subject->name ?? $subject->username ?? $subject->title ?? "#{$subject->getKey()}";
-        return ucfirst($event) . " " . class_basename($subject) . " {$name}";
+        $verbs = [
+            'created' => 'Membuat',
+            'updated' => 'Memperbarui',
+            'deleted' => 'Menghapus',
+        ];
+
+        $labels = [
+            'ComplaintReport' => 'Pelaporan',
+            'ComplaintReportItem' => 'Item Pelaporan',
+            'ComplaintReportAttachment' => 'Lampiran Pelaporan',
+            'ComplaintCategory' => 'Kategori Keluhan',
+            'Role' => 'Role',
+            'User' => 'Pengguna',
+        ];
+
+        $verb = $verbs[$event] ?? ucfirst($event);
+        $label = $labels[class_basename($subject)] ?? class_basename($subject);
+        $name = $subject->display_name ?? $subject->name ?? $subject->username ?? $subject->keluhan ?? null;
+        $name = $name ? Str::limit((string) $name, 60) : '#'.$subject->getKey();
+
+        return $verb.' '.$label.' '.$name;
     }
 
     protected function filterHidden(array $data): array
@@ -110,7 +148,12 @@ class ActivityLogService
     protected function calculateDiff(array $old, array $new): array
     {
         $diff = [];
+        $ignore = ['created_at', 'updated_at', 'deleted_at'];
+
         foreach ($new as $key => $value) {
+            if (in_array($key, $ignore, true)) {
+                continue;
+            }
             $oldValue = $old[$key] ?? null;
             if ($oldValue !== $value) {
                 $diff[$key] = ['old' => $oldValue, 'new' => $value];
@@ -118,6 +161,9 @@ class ActivityLogService
         }
         // field yang dihapus
         foreach ($old as $key => $value) {
+            if (in_array($key, $ignore, true)) {
+                continue;
+            }
             if (!array_key_exists($key, $new)) {
                 $diff[$key] = ['old' => $value, 'new' => null];
             }

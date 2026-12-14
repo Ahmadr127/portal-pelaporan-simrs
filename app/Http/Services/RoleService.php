@@ -60,6 +60,8 @@ class RoleService
             $role->permissions()->attach($permissions);
         }
 
+        $this->activityLogger->logCreated($role);
+
         return $role;
     }
 

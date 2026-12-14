@@ -87,6 +87,10 @@ Route::middleware('auth')->group(function () {
 
     // Report semua pelaporan (read-only untuk pemegang permission report)
     Route::middleware('permission:view_all_complaint_reports')->group(function () {
+        Route::get('report-complaints/export/excel', [ComplaintReportController::class, 'exportExcel'])
+            ->name('report-complaints.export.excel');
+        Route::get('report-complaints/export/pdf', [ComplaintReportController::class, 'exportPdf'])
+            ->name('report-complaints.export.pdf');
         Route::get('report-complaints', [ComplaintReportController::class, 'report'])->name('report-complaints.index');
         Route::get('report-complaints/{complaintReport}', [ComplaintReportController::class, 'show'])
             ->name('report-complaints.show')

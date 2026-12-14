@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\ComplaintReportExport;
 use App\Models\ComplaintCategory;
 use App\Models\ComplaintReport;
 use App\Models\ComplaintReportAttachment;
 use App\Services\Integration\DbUserService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
 
 class ComplaintReportController extends Controller
@@ -34,6 +38,98 @@ class ComplaintReportController extends Controller
         $this->applyFilters($query, $request);
 
         return view('complaint-reports.report', $this->indexData($query, $request));
+    }
+
+    public function exportExcel(Request $request)
+    {
+        $reports = $this->exportQuery($request)->get();
+
+        return Excel::download(
+            new ComplaintReportExport($this->exportRows($reports)),
+            'laporan-keluhan-'.now()->format('Ymd-His').'.xlsx'
+        );
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $reports = $this->exportQuery($request)->get();
+        [$dateFrom, $dateTo] = $this->dateRange($request);
+
+        $pdf = Pdf::loadView('complaint-reports.export-pdf', [
+            'rows' => $this->exportRows($reports),
+            'total' => $reports->count(),
+            'period' => $dateFrom->format('d/m/Y').' - '.$dateTo->format('d/m/Y'),
+            'unitLabel' => $this->unitLabel($request->input('unit_id')),
+            'categoryLabel' => ComplaintCategory::find($request->input('category_id'))?->name,
+            'printedAt' => now()->format('d/m/Y H:i'),
+        ])->setPaper('a4', 'landscape')
+            ->setOption('enable_font_subsetting', true);
+
+        return $pdf->download('laporan-keluhan-'.now()->format('Ymd-His').'.pdf');
+    }
+
+    private function exportQuery(Request $request)
+    {
+        $query = ComplaintReport::with(['creator', 'category', 'items', 'attachments'])
+            ->orderBy('created_at')
+            ->orderBy('id');
+
+        $this->applyFilters($query, $request);
+
+        return $query;
+    }
+
+    /**
+     * Baris data bersama untuk export Excel dan PDF.
+     *
+     * @return array<int, array<int, mixed>>
+     */
+    private function exportRows($reports): array
+    {
+        return $reports->values()->map(function (ComplaintReport $report, int $index) {
+            $categories = $report->items
+                ->pluck('kategori_keluhan')
+                ->filter()
+                ->whenEmpty(fn () => collect([$report->kategori_keluhan ?: ($report->category->name ?? '')]))
+                ->filter()
+                ->unique()
+                ->values();
+
+            $complaints = $report->items->pluck('keluhan')->filter()->values();
+            if ($complaints->isEmpty()) {
+                $complaints = collect([(string) $report->keluhan]);
+            }
+
+            $complaintText = $complaints->count() > 1
+                ? $complaints->map(fn (string $text, int $i) => ($i + 1).'. '.$text)->implode("\n")
+                : (string) $complaints->first();
+
+            return [
+                $index + 1,
+                $report->created_at?->format('d/m/Y H:i') ?? '-',
+                $report->unit_name ?: '-',
+                $categories->implode(', ') ?: '-',
+                $complaintText,
+                $complaints->count() ?: '0',
+                $report->creator->name ?? $report->creator->username ?? '-',
+                $report->attachments->count() ?: '0',
+            ];
+        })->all();
+    }
+
+    private function unitLabel(mixed $unitId): ?string
+    {
+        if (blank($unitId)) {
+            return null;
+        }
+
+        try {
+            $unit = $this->dbUsers->units()->firstWhere('id', (int) $unitId);
+
+            return $unit ? $unit->nama_unit.($unit->kode_unit ? ' ('.$unit->kode_unit.')' : '') : null;
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     private function applyFilters($query, Request $request): void
@@ -63,11 +159,40 @@ class ComplaintReportController extends Controller
         if ($request->filled('unit_id')) {
             $query->where('unit_id', $request->unit_id);
         }
-        if ($request->filled('month')) {
-            $month = (string) $request->month;
-            if (preg_match('/^\d{4}-\d{2}$/', $month)) {
-                $query->whereRaw("to_char(created_at, 'YYYY-MM') = ?", [$month]);
-            }
+
+        [$dateFrom, $dateTo] = $this->dateRange($request);
+        $query->whereBetween('created_at', [$dateFrom, $dateTo]);
+    }
+
+    /**
+     * Rentang tanggal filter. Default: awal sampai akhir bulan berjalan.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private function dateRange(Request $request): array
+    {
+        $dateFrom = $this->parseDate($request->input('date_from')) ?? now()->startOfMonth();
+        $dateTo = $this->parseDate($request->input('date_to')) ?? now()->endOfMonth();
+
+        if ($dateFrom->gt($dateTo)) {
+            [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
+        }
+
+        return [$dateFrom->copy()->startOfDay(), $dateTo->copy()->endOfDay()];
+    }
+
+    private function parseDate(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+
+        try {
+            $date = Carbon::createFromFormat('!Y-m-d', $value);
+
+            return $date && $date->format('Y-m-d') === $value ? $date : null;
+        } catch (Throwable) {
+            return null;
         }
     }
 
@@ -83,11 +208,19 @@ class ComplaintReportController extends Controller
             $units = collect();
         }
 
+        [$dateFrom, $dateTo] = $this->dateRange($request);
+
         return [
             'reports' => $reports,
             'categories' => $categories,
             'units' => $units,
-            'filters' => $request->only(['search', 'category_id', 'unit_id', 'month']),
+            'filters' => [
+                'search' => $request->input('search'),
+                'category_id' => $request->input('category_id'),
+                'unit_id' => $request->input('unit_id'),
+                'date_from' => $dateFrom->toDateString(),
+                'date_to' => $dateTo->toDateString(),
+            ],
         ];
     }
 
@@ -155,7 +288,7 @@ class ComplaintReportController extends Controller
                 'unit_name' => $unitName,
             ]);
 
-            $complaintReport->items()->delete();
+            $complaintReport->items()->get()->each->delete();
             $this->syncItems($complaintReport, $data['items']);
             $this->storeAttachments($complaintReport, $request);
             $this->deleteMarkedAttachments($complaintReport, $request);
