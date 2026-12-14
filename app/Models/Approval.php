@@ -55,8 +55,8 @@ class Approval extends Model
     ];
 
     protected $fillable = [
+        'complaint_report_id',
         'title',
-        'proposal',
         'unit_id',
         'unit_name',
         'requester_id',
@@ -72,6 +72,7 @@ class Approval extends Model
     protected function casts(): array
     {
         return [
+            'complaint_report_id' => 'integer',
             'unit_id' => 'integer',
             'requester_id' => 'integer',
             'target_go_live' => 'date',
@@ -80,6 +81,11 @@ class Approval extends Model
             'approved_at' => 'datetime',
             'go_live_at' => 'datetime',
         ];
+    }
+
+    public function complaintReport(): BelongsTo
+    {
+        return $this->belongsTo(ComplaintReport::class, 'complaint_report_id');
     }
 
     public function requester(): BelongsTo
@@ -107,9 +113,13 @@ class Approval extends Model
         return self::PRIORITY_LABELS[$this->priority] ?? ucfirst((string) $this->priority);
     }
 
+    /**
+     * Approval masih dapat diperbarui (prioritas, target, timeline) selama
+     * belum ditutup. Status `go_live` dan `rejected` bersifat final.
+     */
     public function isEditable(): bool
     {
-        return in_array($this->status, [self::STATUS_DRAFT, self::STATUS_REVISION], true);
+        return ! in_array($this->status, [self::STATUS_GO_LIVE, self::STATUS_REJECTED], true);
     }
 
     public function currentStage(): ?ApprovalTimeline

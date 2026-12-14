@@ -21,19 +21,21 @@
     $days = $approval->daysToGoLive();
     $canReview = $user->hasPermission('review_approvals') && in_array('review', $allowedActions, true);
     $canApprove = $user->hasPermission('approve_approvals') && (in_array('approve', $allowedActions, true) || in_array('reject', $allowedActions, true) || in_array('revision', $allowedActions, true) || in_array('go_live', $allowedActions, true));
-    $canManage = $user->hasPermission('manage_approvals') && $isOwner;
+    // Pemilik keluhan atau pihak berwenang approve boleh mengelola timeline.
+    $canManage = ($isOwner || $user->hasPermission('approve_approvals')) && $approval->isEditable();
+    $canSubmit = $isOwner && in_array('submit', $allowedActions, true);
 @endphp
 
 <div class="max-w-full mx-auto space-y-4">
     <x-card>
-        <x-slot name="title">{{ $approval->title }}</x-slot>
-        <x-slot name="subtitle">#{{ $approval->id }} · Diajukan {{ $approval->created_at?->format('d/m/Y H:i') }}</x-slot>
+        <x-slot name="title">{{ $approval->complaintReport?->kategori_keluhan ? $approval->complaintReport->kategori_keluhan.' — ' : '' }}{{ \Illuminate\Support\Str::limit($approval->complaintReport?->keluhan ?? $approval->title, 90) }}</x-slot>
+        <x-slot name="subtitle">#{{ $approval->id }} · Dilaporkan {{ $approval->created_at?->format('d/m/Y H:i') }}</x-slot>
         <x-slot name="actions">
             <a href="{{ $user->canViewAllApprovals() ? route('approvals-all.index') : route('approvals.index') }}"
                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-gray-600 border border-gray-300 rounded-md bg-white hover:bg-gray-50">
                 <i class="bi bi-arrow-left"></i> Kembali
             </a>
-            @if($canManage && $approval->isEditable())
+            @if($canManage)
                 <a href="{{ route('approvals.edit', $approval) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark">
                     <i class="bi bi-pencil"></i> Edit
                 </a>
@@ -77,16 +79,34 @@
             </div>
         </div>
 
-        <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-3">
-            <div class="text-[11px] uppercase font-semibold text-gray-400 mb-1">Usulan</div>
-            <div class="text-sm text-gray-800 whitespace-pre-line">{{ $approval->proposal }}</div>
-        </div>
+        @if($approval->complaintReport)
+            <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                <div class="flex items-start justify-between gap-2 mb-1">
+                    <div class="text-[11px] uppercase font-semibold text-gray-400">Keluhan yang diputuskan</div>
+                    <a href="{{ route('complaint-reports.show', $approval->complaintReport) }}" class="text-[11px] font-semibold text-sp-primary hover:underline whitespace-nowrap">
+                        <i class="bi bi-box-arrow-up-right"></i> Lihat pelaporan
+                    </a>
+                </div>
+                <div class="text-sm text-gray-800 whitespace-pre-line">{{ $approval->complaintReport->keluhan }}</div>
+
+                @if($approval->complaintReport->attachments->isNotEmpty())
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        @foreach($approval->complaintReport->attachments as $att)
+                            <a href="{{ asset('storage/'.$att->file_path) }}" target="_blank"
+                               class="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-[11px] font-semibold text-sp-primary hover:bg-gray-50">
+                                <i class="bi bi-paperclip"></i> {{ \Illuminate\Support\Str::limit($att->file_name, 28) }}
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        @endif
 
         @if(!empty($allowedActions))
             <div class="mt-4 rounded-lg border border-sp-primary/20 bg-sp-primary/5 p-3">
                 <div class="text-xs font-semibold text-sp-navy mb-2">Aksi Tersedia</div>
                 <div class="flex flex-wrap gap-2">
-                    @if($canManage && in_array('submit', $allowedActions, true))
+                    @if($canSubmit)
                         <form method="POST" action="{{ route('approvals.submit', $approval) }}" onsubmit="return confirm('Ajukan pengajuan ini untuk direview?')">
                             @csrf
                             <button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark">

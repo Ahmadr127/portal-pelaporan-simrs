@@ -6,12 +6,18 @@ use App\Models\Approval;
 use App\Models\ApprovalTimeline;
 use App\Services\ApprovalService;
 use App\Services\Integration\DbUserService;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Throwable;
 
+/**
+ * Approval adalah keputusan atas sebuah pelaporan keluhan.
+ *
+ * Approval dibuat otomatis saat keluhan dilaporkan, sehingga controller ini
+ * tidak lagi menyediakan pembuatan pengajuan manual. Yang dapat diubah adalah
+ * keputusan (prioritas, target go live) dan timeline tindak lanjut.
+ */
 class ApprovalController extends Controller
 {
     public function __construct(
@@ -21,7 +27,7 @@ class ApprovalController extends Controller
 
     public function index(Request $request)
     {
-        $query = Approval::with(['requester', 'timelines'])
+        $query = Approval::with(['requester', 'timelines', 'complaintReport'])
             ->where('requester_id', auth()->id())
             ->latest('id');
 
@@ -32,50 +38,18 @@ class ApprovalController extends Controller
 
     public function all(Request $request)
     {
-        $query = Approval::with(['requester', 'timelines'])->latest('id');
+        $query = Approval::with(['requester', 'timelines', 'complaintReport'])->latest('id');
 
         $this->applyFilters($query, $request);
 
         return view('approvals.index', $this->indexData($query, $request, 'approvals-all.index', false));
     }
 
-    public function create()
-    {
-        return view('approvals.create', $this->formData());
-    }
-
-    public function store(Request $request)
-    {
-        $data = $this->validated($request);
-        $this->approvals->assertTimelineStructure($data['timelines']);
-
-        $approval = DB::transaction(function () use ($data) {
-            $approval = Approval::create([
-                'title' => trim($data['title']),
-                'proposal' => trim($data['proposal']),
-                'unit_id' => (int) $data['unit_id'],
-                'unit_name' => $this->resolveUnitName($data['unit_id']),
-                'requester_id' => auth()->id(),
-                'status' => Approval::STATUS_DRAFT,
-                'priority' => $data['priority'] ?: 'medium',
-                'target_go_live' => $data['target_go_live'] ?: null,
-            ]);
-
-            $this->approvals->syncTimelines($approval, $data['timelines']);
-
-            return $approval;
-        });
-
-        return redirect()
-            ->route('approvals.show', $approval)
-            ->with('success', 'Pengajuan approval berhasil dibuat.');
-    }
-
     public function show(Approval $approval)
     {
         $this->authorizeView($approval);
 
-        $approval->load(['requester', 'timelines', 'histories.actor']);
+        $approval->load(['requester', 'timelines', 'histories.actor', 'complaintReport.items.category', 'complaintReport.attachments']);
 
         return view('approvals.show', [
             'approval' => $approval,
@@ -90,10 +64,10 @@ class ApprovalController extends Controller
         if (! $approval->isEditable()) {
             return redirect()
                 ->route('approvals.show', $approval)
-                ->with('error', 'Pengajuan pada status '.$approval->statusLabel().' tidak dapat diubah.');
+                ->with('error', 'Approval pada status '.$approval->statusLabel().' tidak dapat diubah.');
         }
 
-        $approval->load(['timelines']);
+        $approval->load(['timelines', 'complaintReport']);
 
         return view('approvals.edit', array_merge(
             ['approval' => $approval],
@@ -108,50 +82,34 @@ class ApprovalController extends Controller
         if (! $approval->isEditable()) {
             return redirect()
                 ->route('approvals.show', $approval)
-                ->with('error', 'Pengajuan pada status '.$approval->statusLabel().' tidak dapat diubah.');
+                ->with('error', 'Approval pada status '.$approval->statusLabel().' tidak dapat diubah.');
         }
 
         $data = $this->validated($request);
-        $this->approvals->assertTimelineStructure($data['timelines']);
+
+        if (! empty($data['timelines'])) {
+            $this->approvals->assertTimelineStructure($data['timelines']);
+        }
 
         DB::transaction(function () use ($approval, $data) {
             $approval->update([
-                'title' => trim($data['title']),
-                'proposal' => trim($data['proposal']),
-                'unit_id' => (int) $data['unit_id'],
-                'unit_name' => $this->resolveUnitName($data['unit_id']),
                 'priority' => $data['priority'] ?: 'medium',
                 'target_go_live' => $data['target_go_live'] ?: null,
             ]);
 
-            $this->approvals->syncTimelines($approval, $data['timelines']);
+            if (! empty($data['timelines'])) {
+                $this->approvals->syncTimelines($approval, $data['timelines']);
+            }
         });
 
         return redirect()
             ->route('approvals.show', $approval)
-            ->with('success', 'Pengajuan approval berhasil diperbarui.');
-    }
-
-    public function destroy(Approval $approval)
-    {
-        $this->authorizeManage($approval);
-
-        if (! $approval->isEditable()) {
-            return redirect()
-                ->route('approvals.show', $approval)
-                ->with('error', 'Hanya pengajuan draft/revisi yang dapat dihapus.');
-        }
-
-        $approval->delete();
-
-        return redirect()
-            ->route('approvals.index')
-            ->with('success', 'Pengajuan approval berhasil dihapus.');
+            ->with('success', 'Approval berhasil diperbarui.');
     }
 
     public function submit(Request $request, Approval $approval)
     {
-        $this->authorizeManage($approval);
+        $this->authorizeSubmit($approval);
 
         return $this->runTransition($request, $approval, 'submit');
     }
@@ -200,7 +158,7 @@ class ApprovalController extends Controller
 
         return redirect()
             ->route('approvals.show', $approval)
-            ->with('success', 'Status pengajuan diperbarui menjadi '.$approval->refresh()->statusLabel().'.');
+            ->with('success', 'Status approval diperbarui menjadi '.$approval->refresh()->statusLabel().'.');
     }
 
     private function authorizeView(Approval $approval): void
@@ -214,7 +172,25 @@ class ApprovalController extends Controller
         abort_unless((int) $approval->requester_id === (int) $user->id, 403);
     }
 
+    /**
+     * Pemilik keluhan atau pemegang approve_approvals (pihak yang
+     * mengawal implementasi) boleh memperbarui prioritas/target/timeline.
+     */
     private function authorizeManage(Approval $approval): void
+    {
+        $user = auth()->user();
+
+        if ((int) $approval->requester_id === (int) $user->id) {
+            return;
+        }
+
+        abort_unless($user->hasPermission('approve_approvals'), 403);
+    }
+
+    /**
+     * Hanya pemilik keluhan yang boleh mengajukan (ulang) approval.
+     */
+    private function authorizeSubmit(Approval $approval): void
     {
         abort_unless((int) $approval->requester_id === (int) auth()->id(), 403);
     }
@@ -225,8 +201,11 @@ class ApprovalController extends Controller
             $search = trim((string) $request->input('search'));
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'ilike', "%{$search}%")
-                    ->orWhere('proposal', 'ilike', "%{$search}%")
                     ->orWhere('unit_name', 'ilike', "%{$search}%")
+                    ->orWhereHas('complaintReport', function ($cq) use ($search) {
+                        $cq->where('keluhan', 'ilike', "%{$search}%")
+                            ->orWhere('kategori_keluhan', 'ilike', "%{$search}%");
+                    })
                     ->orWhereHas('requester', function ($rq) use ($search) {
                         $rq->where('name', 'ilike', "%{$search}%")
                             ->orWhere('username', 'ilike', "%{$search}%");
@@ -288,19 +267,7 @@ class ApprovalController extends Controller
 
     private function formData(): array
     {
-        $units = collect();
-        $unitsError = null;
-
-        try {
-            $units = $this->dbUsers->units();
-        } catch (Throwable $e) {
-            $unitsError = $e->getMessage();
-        }
-
         return [
-            'units' => $units,
-            'unitsError' => $unitsError,
-            'defaultUnitId' => $this->currentUserUnitId(),
             'statuses' => ApprovalTimeline::STATUS_LABELS,
             'noteTypes' => ApprovalTimeline::NOTE_TYPE_LABELS,
             'priorities' => Approval::PRIORITY_LABELS,
@@ -310,12 +277,9 @@ class ApprovalController extends Controller
     private function validated(Request $request): array
     {
         return $request->validate([
-            'title' => ['required', 'string', 'max:200'],
-            'proposal' => ['required', 'string', 'max:10000'],
-            'unit_id' => ['required', 'integer'],
             'priority' => ['nullable', Rule::in(Approval::PRIORITIES)],
             'target_go_live' => ['nullable', 'date'],
-            'timelines' => ['required', 'array', 'min:1'],
+            'timelines' => ['nullable', 'array'],
             'timelines.*.id' => ['nullable', 'integer'],
             'timelines.*.stage_name' => ['required', 'string', 'max:120'],
             'timelines.*.planned_date' => ['nullable', 'date'],
@@ -324,46 +288,9 @@ class ApprovalController extends Controller
             'timelines.*.note_type' => ['required', Rule::in(ApprovalTimeline::NOTE_TYPES)],
             'timelines.*.note' => ['nullable', 'string', 'max:2000'],
         ], [
-            'title.required' => 'Judul pengajuan wajib diisi.',
-            'proposal.required' => 'Usulan wajib diisi.',
-            'unit_id.required' => 'Unit wajib dipilih.',
-            'timelines.required' => 'Timeline wajib diisi.',
-            'timelines.min' => 'Minimal satu tahap timeline harus diisi.',
             'timelines.*.stage_name.required' => 'Nama tahap timeline wajib diisi.',
             'timelines.*.status.required' => 'Status tahap wajib dipilih.',
             'timelines.*.note_type.required' => 'Tipe catatan wajib dipilih.',
         ]);
-    }
-
-    private function currentUserUnitId(): ?int
-    {
-        $dbUserId = auth()->user()?->db_user_id;
-
-        if (! $dbUserId) {
-            return null;
-        }
-
-        try {
-            $profile = $this->dbUsers->find($dbUserId);
-
-            return $profile && $profile->unit_id !== null ? (int) $profile->unit_id : null;
-        } catch (Throwable) {
-            return null;
-        }
-    }
-
-    private function resolveUnitName(mixed $unitId): ?string
-    {
-        if (empty($unitId)) {
-            return null;
-        }
-
-        try {
-            $unit = $this->dbUsers->units()->firstWhere('id', (int) $unitId);
-
-            return $unit->nama_unit ?? null;
-        } catch (Throwable) {
-            return null;
-        }
     }
 }

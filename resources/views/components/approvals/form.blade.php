@@ -2,21 +2,12 @@
     'approval' => null,
     'action',
     'method' => 'POST',
-    'units' => [],
-    'unitsError' => null,
-    'defaultUnitId' => null,
     'statuses' => [],
     'noteTypes' => [],
     'priorities' => [],
 ])
 
 @php
-    $unitOptions = collect($units)->map(fn ($unit) => [
-        'value' => (string) $unit->id,
-        'label' => $unit->nama_unit.($unit->kode_unit ? ' ('.$unit->kode_unit.')' : ''),
-        'search' => $unit->nama_unit,
-    ]);
-
     $existingTimelines = $approval
         ? $approval->timelines->map(fn ($t) => [
             'id' => $t->id,
@@ -44,12 +35,6 @@
     $oldTimelines = old('timelines', $existingTimelines);
 @endphp
 
-@if($unitsError)
-    <div class="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-        <i class="bi bi-exclamation-triangle"></i> Gagal memuat unit dari db_user: {{ $unitsError }}
-    </div>
-@endif
-
 <form action="{{ $action }}" method="POST" autocomplete="off">
     @csrf
     @if($method !== 'POST')
@@ -57,31 +42,6 @@
     @endif
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="md:col-span-2">
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Judul Pengajuan <span class="text-red-500">*</span></label>
-            <input type="text" name="title" value="{{ old('title', $approval->title ?? '') }}" required maxlength="200"
-                   placeholder="Contoh: Penambahan modul rekam medis elektronik"
-                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
-            @error('title')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
-        </div>
-
-        <div class="md:col-span-2">
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Usulan <span class="text-red-500">*</span></label>
-            <textarea name="proposal" rows="5" required maxlength="10000"
-                      placeholder="Jelaskan usulan perubahan/kebutuhan beserta latar belakangnya..."
-                      class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">{{ old('proposal', $approval->proposal ?? '') }}</textarea>
-            @error('proposal')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
-        </div>
-
-        <x-searchable-select
-            name="unit_id"
-            label="Unit"
-            :options="$unitOptions"
-            :selected="old('unit_id', $approval->unit_id ?? $defaultUnitId)"
-            placeholder="-- Pilih unit --"
-            :required="true"
-        />
-
         <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">Prioritas</label>
             <select name="priority" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white">
@@ -104,7 +64,7 @@
     <div class="mt-6" x-data="approvalTimeline(@js(array_values($oldTimelines)))">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-                <label class="block text-sm font-semibold text-sp-navy">Timeline Approval <span class="text-red-500">*</span></label>
+                <label class="block text-sm font-semibold text-sp-navy">Timeline Tindak Lanjut <span class="text-red-500">*</span></label>
                 <p class="text-xs text-gray-500">Tahap terakhir wajib <strong>Go Live</strong>. Setiap tahap memiliki satu catatan fundamental/alert.</p>
             </div>
             <div class="flex items-center gap-2">
@@ -194,7 +154,7 @@
         <a href="{{ $approval ? route('approvals.show', $approval) : route('approvals.index') }}"
            class="px-4 py-2 text-sm font-semibold text-gray-600 border border-gray-300 rounded-md bg-white hover:bg-gray-50">Batal</a>
         <button class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark">
-            <i class="bi bi-check-lg"></i> {{ $approval ? 'Simpan Perubahan' : 'Simpan Pengajuan' }}
+            <i class="bi bi-check-lg"></i> Simpan Perubahan
         </button>
     </div>
 </form>

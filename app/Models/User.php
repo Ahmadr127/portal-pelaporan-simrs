@@ -84,4 +84,15 @@ class User extends Authenticatable
             || $this->hasPermission('review_approvals')
             || $this->hasPermission('approve_approvals');
     }
+
+    /**
+     * Boleh membuka modul approval (daftar/detail).
+     *
+     * Dipakai untuk menyembunyikan tautan approval pada halaman keluhan
+     * agar pengguna tanpa akses approval tidak menabrak 403.
+     */
+    public function canAccessApprovals(): bool
+    {
+        return $this->hasPermission('manage_approvals') || $this->canViewAllApprovals();
+    }
 }

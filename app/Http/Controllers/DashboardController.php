@@ -31,7 +31,7 @@ class DashboardController extends Controller
                 'value' => (clone $base)->count(),
                 'icon' => 'bi-clipboard-check',
                 'color' => 'bg-sp-primary',
-                'hint' => $canSeeAll ? 'Seluruh pengajuan' : 'Pengajuan Anda',
+                'hint' => $canSeeAll ? 'Seluruh keluhan' : 'Keluhan Anda',
             ],
             [
                 'label' => 'Dalam Review',

@@ -86,15 +86,16 @@ Route::middleware('auth')->group(function () {
         Route::resource('complaint-reports', ComplaintReportController::class);
     });
 
-    // Approval (pengajuan + timeline sampai Go Live)
+    // Approval (keputusan atas keluhan + timeline tindak lanjut sampai Go Live)
     Route::middleware('permission:manage_approvals')->group(function () {
         Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
-        Route::get('approvals/create', [ApprovalController::class, 'create'])->name('approvals.create');
-        Route::post('approvals', [ApprovalController::class, 'store'])->name('approvals.store');
+        Route::post('approvals/{approval}/submit', [ApprovalController::class, 'submit'])->name('approvals.submit');
+    });
+
+    // Kelola timeline/keputusan: pemilik keluhan atau pihak yang mengawal implementasi
+    Route::middleware('permission:manage_approvals|approve_approvals')->group(function () {
         Route::get('approvals/{approval}/edit', [ApprovalController::class, 'edit'])->name('approvals.edit');
         Route::put('approvals/{approval}', [ApprovalController::class, 'update'])->name('approvals.update');
-        Route::delete('approvals/{approval}', [ApprovalController::class, 'destroy'])->name('approvals.destroy');
-        Route::post('approvals/{approval}/submit', [ApprovalController::class, 'submit'])->name('approvals.submit');
         Route::post('approvals/{approval}/implementation', [ApprovalController::class, 'implementation'])->name('approvals.implementation');
     });
 

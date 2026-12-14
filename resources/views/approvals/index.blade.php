@@ -1,20 +1,20 @@
 @extends('layouts.app')
 
-@section('title', $ownOnly ? 'Pengajuan Approval' : 'Semua Approval')
+@section('title', $ownOnly ? 'Approval Saya' : 'Semua Approval')
 
 @section('content')
 <div class="space-y-4">
     <x-card padding="false">
-        <x-slot name="title">{{ $ownOnly ? 'Pengajuan Approval' : 'Semua Approval' }}</x-slot>
+        <x-slot name="title">{{ $ownOnly ? 'Approval Saya' : 'Semua Approval' }}</x-slot>
         <x-slot name="subtitle">
             {{ $ownOnly
-                ? 'Daftar pengajuan usulan beserta timeline sampai Go Live yang Anda buat.'
-                : 'Seluruh pengajuan usulan dari semua pengguna beserta milestone-nya.' }}
+                ? 'Keputusan approval atas keluhan yang Anda laporkan, beserta timeline tindak lanjut sampai Go Live.'
+                : 'Seluruh keputusan approval atas keluhan dari semua pengguna beserta milestone-nya.' }}
         </x-slot>
         <x-slot name="actions">
-            @if($ownOnly && auth()->user()->hasPermission('manage_approvals'))
-                <a href="{{ route('approvals.create') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark transition-colors">
-                    <i class="bi bi-plus-lg"></i> Buat Pengajuan
+            @if($ownOnly)
+                <a href="{{ route('complaint-reports.create') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark transition-colors">
+                    <i class="bi bi-plus-lg"></i> Buat Pelaporan
                 </a>
             @endif
             @if($ownOnly && auth()->user()->canViewAllApprovals())
@@ -36,7 +36,7 @@
         <form method="GET" class="px-4 py-3 border-b border-gray-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
             <div class="sm:col-span-2">
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Cari</label>
-                <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Judul / usulan / unit / pengusul..."
+                <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Keluhan / kategori / unit / pelapor..."
                        class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
             </div>
             <div>
@@ -78,17 +78,24 @@
             </div>
         </form>
 
-        <x-table :columns="['Pengajuan', 'Unit', 'Pengusul', 'Tahap Saat Ini', 'Target Go Live', 'Status', 'Aksi']" :pagination="$approvals" class="border-0 rounded-none shadow-none" empty="Belum ada pengajuan approval.">
+        <x-table :columns="['Keluhan', 'Unit', 'Pelapor', 'Tahap Saat Ini', 'Target Go Live', 'Status', 'Aksi']" :pagination="$approvals" class="border-0 rounded-none shadow-none" empty="Belum ada approval. Approval terbentuk otomatis saat keluhan dilaporkan.">
             @foreach($approvals as $approval)
                 @php
                     $stage = $approval->currentStage();
                     $days = $approval->daysToGoLive();
                     $isDone = $approval->status === \App\Models\Approval::STATUS_GO_LIVE;
+                    $report = $approval->complaintReport;
                 @endphp
                 <tr class="hover:bg-gray-50 align-top">
                     <td class="px-4 py-2.5">
-                        <a href="{{ route('approvals.show', $approval) }}" class="text-sm font-semibold text-sp-primary hover:underline">{{ $approval->title }}</a>
-                        <div class="text-[11px] text-gray-400 mt-0.5">#{{ $approval->id }} · {{ $approval->created_at?->format('d/m/Y') }}</div>
+                        <a href="{{ route('approvals.show', $approval) }}" class="text-sm font-semibold text-sp-primary hover:underline">
+                            {{ \Illuminate\Support\Str::limit($report->keluhan ?? $approval->title, 70) }}
+                        </a>
+                        <div class="text-[11px] text-gray-400 mt-0.5">
+                            #{{ $approval->id }}
+                            @if($report?->kategori_keluhan) · {{ $report->kategori_keluhan }} @endif
+                            · {{ $approval->created_at?->format('d/m/Y') }}
+                        </div>
                         <div class="mt-1 flex items-center gap-1">
                             @php $priorityColor = ['low' => 'bg-gray-100 text-gray-700', 'medium' => 'bg-blue-50 text-blue-700', 'high' => 'bg-amber-50 text-amber-700', 'critical' => 'bg-red-50 text-red-700'][$approval->priority] ?? 'bg-gray-100 text-gray-700'; @endphp
                             <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $priorityColor }}">{{ $approval->priorityLabel() }}</span>
@@ -141,6 +148,9 @@
                         <a href="{{ route('approvals.show', $approval) }}" class="text-sp-primary hover:underline text-xs font-semibold">Detail</a>
                         @if($approval->isEditable() && (int) $approval->requester_id === (int) auth()->id())
                             <a href="{{ route('approvals.edit', $approval) }}" class="ml-2 text-sp-primary hover:underline text-xs font-semibold">Edit</a>
+                        @endif
+                        @if($report)
+                            <a href="{{ route('complaint-reports.show', $report) }}" class="ml-2 text-gray-500 hover:underline text-xs font-semibold">Keluhan</a>
                         @endif
                     </td>
                 </tr>

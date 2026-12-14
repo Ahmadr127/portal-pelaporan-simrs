@@ -39,7 +39,7 @@ return [
         'title' => 'Approval',
         'menus' => [
             [
-                'label' => 'Pengajuan Approval',
+                'label' => 'Approval Saya',
                 'icon' => 'bi-check2-square',
                 'route' => 'approvals.index',
                 'route_pattern' => 'approvals.*',

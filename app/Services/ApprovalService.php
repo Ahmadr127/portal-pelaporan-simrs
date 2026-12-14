@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Approval;
 use App\Models\ApprovalHistory;
 use App\Models\ApprovalTimeline;
+use App\Models\ComplaintReport;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -12,11 +13,62 @@ use Illuminate\Validation\ValidationException;
 /**
  * Aturan transisi status approval.
  *
- * Alur utama: draft -> submitted -> review -> approved -> implementation -> go_live
+ * Approval adalah keputusan atas sebuah pelaporan keluhan. Alur utama:
+ * draft -> submitted -> review -> approved -> implementation -> go_live
  * Cabang: revision (dikembalikan) dan rejected (ditolak).
  */
 class ApprovalService
 {
+    /**
+     * Buat approval otomatis untuk sebuah pelaporan keluhan.
+     *
+     * Idempoten: bila approval sudah ada, data keluhan tetap disinkronkan
+     * agar judul/unit selalu mengikuti keluhan aslinya. Approval yang sudah
+     * final (go_live/rejected) tidak diubah lagi agar riwayat keputusan utuh.
+     */
+    public function createForComplaint(ComplaintReport $report): Approval
+    {
+        $approval = Approval::firstOrNew(['complaint_report_id' => $report->id]);
+
+        if ($approval->exists && ! $approval->isEditable()) {
+            return $approval;
+        }
+
+        $approval->fill([
+            'title' => $this->complaintTitle($report),
+            'unit_id' => $report->unit_id,
+            'unit_name' => $report->unit_name,
+            'requester_id' => $report->created_by,
+        ]);
+
+        if (! $approval->exists) {
+            $approval->status = Approval::STATUS_SUBMITTED;
+            $approval->priority = 'medium';
+            $approval->submitted_at = now();
+        }
+
+        $approval->save();
+
+        return $approval;
+    }
+
+    /**
+     * Judul approval diturunkan dari teks keluhan agar mudah dikenali.
+     */
+    private function complaintTitle(ComplaintReport $report): string
+    {
+        $text = trim((string) $report->keluhan);
+        $label = $report->kategori_keluhan ?: $report->category?->name;
+
+        if ($text === '') {
+            $text = 'Keluhan #'.$report->id;
+        }
+
+        $short = mb_strlen($text) > 120 ? mb_substr($text, 0, 117).'...' : $text;
+
+        return $label ? $label.': '.$short : $short;
+    }
+
     /**
      * Aksi yang boleh dilakukan pada status tertentu.
      *

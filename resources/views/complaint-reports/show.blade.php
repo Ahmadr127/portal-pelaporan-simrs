@@ -11,10 +11,48 @@
             <a href="{{ route('complaint-reports.index') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-gray-600 border border-gray-300 rounded-md bg-white hover:bg-gray-50">
                 <i class="bi bi-arrow-left"></i> Kembali
             </a>
+            @if($complaintReport->approval && auth()->user()->canAccessApprovals())
+                <a href="{{ route('approvals.show', $complaintReport->approval) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark">
+                    <i class="bi bi-check2-square"></i> Lihat Approval
+                </a>
+            @endif
             <a href="{{ route('complaint-reports.edit', $complaintReport) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark">
                 <i class="bi bi-pencil"></i> Edit
             </a>
         </x-slot>
+
+        @if($complaintReport->approval)
+            @php
+                $ap = $complaintReport->approval;
+                $apColor = match ($ap->status) {
+                    'draft' => 'bg-gray-100 text-gray-700',
+                    'submitted' => 'bg-sky-100 text-sky-800',
+                    'review' => 'bg-blue-100 text-blue-800',
+                    'revision' => 'bg-amber-100 text-amber-800',
+                    'approved' => 'bg-emerald-100 text-emerald-800',
+                    'implementation' => 'bg-indigo-100 text-indigo-800',
+                    'go_live' => 'bg-sp-primary/15 text-sp-primary',
+                    'rejected' => 'bg-red-100 text-red-800',
+                    default => 'bg-gray-100 text-gray-700',
+                };
+                $stage = $ap->currentStage();
+            @endphp
+            <div class="mb-4 rounded-lg border border-sp-primary/20 bg-sp-primary/5 p-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] uppercase font-semibold text-gray-400">Status Approval</span>
+                    <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $apColor }}">{{ $ap->statusLabel() }}</span>
+                    @if($stage)
+                        <span class="text-[11px] text-gray-500">Tahap: <strong>{{ $stage->stage_name }}</strong> · {{ $ap->progressPercent() }}%</span>
+                    @endif
+                    @if($ap->target_go_live)
+                        <span class="text-[11px] text-gray-500">Target Go Live: <strong>{{ $ap->target_go_live->format('d/m/Y') }}</strong></span>
+                    @endif
+                    @if(auth()->user()->canAccessApprovals())
+                        <a href="{{ route('approvals.show', $ap) }}" class="ml-auto text-[11px] font-semibold text-sp-primary hover:underline">Detail approval &rarr;</a>
+                    @endif
+                </div>
+            </div>
+        @endif
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm mb-4">
             <div>

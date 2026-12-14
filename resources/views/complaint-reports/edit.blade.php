@@ -33,6 +33,11 @@
         <form action="{{ route('complaint-reports.update', $complaintReport) }}" method="POST" enctype="multipart/form-data" autocomplete="off">
             @csrf
             @method('PUT')
+            @php
+                $oldCategoryId = old('category_id', $complaintReport->items->first()->category_id ?? $complaintReport->category_id);
+                $oldKeluhan = old('keluhan', $complaintReport->items->first()->keluhan ?? $complaintReport->keluhan);
+            @endphp
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <x-searchable-select
                     name="unit_id"
@@ -43,60 +48,27 @@
                     :required="true"
                     class="md:col-span-2"
                 />
-            </div>
 
-            @php
-                $existingItems = $complaintReport->items->map(fn($i) => ['category_id' => $i->category_id, 'keluhan' => $i->keluhan])->values()->all();
-                if (empty($existingItems)) {
-                    $existingItems = [['category_id' => $complaintReport->category_id, 'keluhan' => $complaintReport->keluhan]];
-                }
-                $oldItems = old('items', $existingItems);
-            @endphp
-            <div x-data="{
-                items: @js(array_values($oldItems)).map((item, index) => ({ ...item, _key: 'lama-' + index })),
-                addItem() {
-                    this.items.push({ category_id: '', keluhan: '', _key: 'baru-' + Date.now() + '-' + Math.random().toString(16).slice(2) });
-                },
-                removeItem(index) {
-                    this.items.splice(index, 1);
-                }
-            }" class="space-y-3">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <label class="block text-sm font-semibold text-sp-navy">Keluhan & Kategori <span class="text-red-500">*</span></label>
-                        <p class="text-xs text-gray-500">Bisa tambah lebih dari satu keluhan.</p>
-                    </div>
-                    <button type="button" @click="addItem()" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-sp-primary border border-sp-primary/30 rounded-md hover:bg-sp-primary/5">
-                        <i class="bi bi-plus-lg"></i> Tambah Keluhan
-                    </button>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Kategori Keluhan <span class="text-red-500">*</span></label>
+                    <x-searchable-select
+                        name="category_id"
+                        :options="$categoryOptions"
+                        :selected="$oldCategoryId"
+                        placeholder="-- Pilih kategori --"
+                        :required="true"
+                        class="mb-0"
+                    />
+                    @error('category_id')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
                 </div>
-                @error('items')<p class="text-xs text-red-500">{{ $message }}</p>@enderror
 
-                <template x-for="(item, index) in items" :key="item._key">
-                    <div class="rounded-lg border border-gray-200 p-3 bg-gray-50/50">
-                        <div class="flex items-center justify-between mb-2">
-                            <div class="text-xs font-semibold text-gray-600">Keluhan #<span x-text="index + 1"></span></div>
-                            <button type="button" x-show="items.length > 1" @click="removeItem(index)" class="text-xs font-semibold text-red-600 hover:underline">Hapus</button>
-                        </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-700 mb-1">Kategori <span class="text-red-500">*</span></label>
-                                <x-searchable-select
-                                    name="items[{index}][category_id]"
-                                    :options="$categoryOptions"
-                                    model="item.category_id"
-                                    placeholder="-- Pilih kategori --"
-                                    required
-                                    class="mb-0"
-                                />
-                            </div>
-                            <div class="md:col-span-2">
-                                <label class="block text-xs font-semibold text-gray-700 mb-1">Keluhan <span class="text-red-500">*</span></label>
-                                <textarea :name="`items[${index}][keluhan]`" x-model="item.keluhan" rows="3" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary" placeholder="Jelaskan keluhan..."></textarea>
-                            </div>
-                        </div>
-                    </div>
-                </template>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Keluhan <span class="text-red-500">*</span></label>
+                    <textarea name="keluhan" rows="4" required maxlength="5000"
+                              class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary"
+                              placeholder="Jelaskan keluhan...">{{ $oldKeluhan }}</textarea>
+                    @error('keluhan')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
+                </div>
             </div>
 
             @if($complaintReport->attachments->isNotEmpty())

@@ -6,15 +6,15 @@
 <div class="space-y-5">
     <x-card>
         <h2 class="text-2xl font-bold text-gray-900">Selamat Datang, {{ $user->name }}!</h2>
-        <p class="text-gray-500 mb-4">Ringkasan milestone pengajuan approval sampai Go Live</p>
+        <p class="text-gray-500 mb-4">Ringkasan keputusan approval atas keluhan sampai Go Live</p>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            @if($user->hasPermission('manage_approvals'))
-                <a href="{{ route('approvals.create') }}" class="flex items-center p-3 bg-sp-primary/5 hover:bg-sp-primary/10 rounded-lg transition-colors group">
+            @if($user->hasPermission('manage_complaint_reports'))
+                <a href="{{ route('complaint-reports.create') }}" class="flex items-center p-3 bg-sp-primary/5 hover:bg-sp-primary/10 rounded-lg transition-colors group">
                     <div class="w-9 h-9 bg-sp-primary rounded-lg flex items-center justify-center mr-3 text-white flex-shrink-0 shadow-sm"><i class="bi bi-plus-circle-fill"></i></div>
                     <div>
-                        <div class="font-semibold text-sp-navy">Buat Pengajuan</div>
-                        <div class="text-xs text-sp-primary">Ajukan usulan baru</div>
+                        <div class="font-semibold text-sp-navy">Buat Pelaporan</div>
+                        <div class="text-xs text-sp-primary">Laporkan keluhan baru</div>
                     </div>
                 </a>
             @endif
@@ -23,8 +23,8 @@
                 <a href="{{ route('approvals.index') }}" class="flex items-center p-3 bg-blue-500/5 hover:bg-blue-500/10 rounded-lg transition-colors group">
                     <div class="w-9 h-9 bg-blue-500 rounded-lg flex items-center justify-center mr-3 text-white flex-shrink-0 shadow-sm"><i class="bi bi-clipboard-check"></i></div>
                     <div>
-                        <div class="font-semibold text-sp-navy">Pengajuan Saya</div>
-                        <div class="text-xs text-blue-500">Lihat pengajuan & timeline</div>
+                        <div class="font-semibold text-sp-navy">Approval Saya</div>
+                        <div class="text-xs text-blue-500">Lihat keputusan & timeline</div>
                     </div>
                 </a>
             @endif
@@ -34,7 +34,7 @@
                     <div class="w-9 h-9 bg-emerald-500 rounded-lg flex items-center justify-center mr-3 text-white flex-shrink-0 shadow-sm"><i class="bi bi-people-fill"></i></div>
                     <div>
                         <div class="font-semibold text-sp-navy">Semua Approval</div>
-                        <div class="text-xs text-emerald-600">Seluruh pengajuan & review</div>
+                        <div class="text-xs text-emerald-600">Seluruh keluhan & keputusan</div>
                     </div>
                 </a>
             @endif
@@ -63,10 +63,10 @@
             <div>
                 <h3 class="text-base font-bold text-sp-navy">Milestone Approval</h3>
                 <p class="text-xs text-gray-500 mt-0.5">
-                    Jumlah pengajuan berdasarkan tahap saat ini dan jadwal Go Live tahun {{ $selectedYear }}.
+                    Jumlah approval berdasarkan tahap saat ini dan jadwal Go Live tahun {{ $selectedYear }}.
                     @if($selectedUnitLabel) Unit {{ $selectedUnitLabel }}. @endif
                     @if($overdueCount > 0)
-                        <span class="text-red-600 font-semibold">{{ $overdueCount }} pengajuan melewati target Go Live.</span>
+                        <span class="text-red-600 font-semibold">{{ $overdueCount }} approval melewati target Go Live.</span>
                     @endif
                 </p>
             </div>
@@ -110,7 +110,7 @@
                 <div class="flex items-start justify-between gap-3 mb-2">
                     <div class="min-w-0">
                         <h5 class="font-bold text-sp-navy">Jadwal Go Live {{ $selectedYear }}</h5>
-                        <p class="text-[11px] text-gray-500 mt-0.5">Jumlah pengajuan dengan target Go Live per bulan.</p>
+                        <p class="text-[11px] text-gray-500 mt-0.5">Jumlah approval dengan target Go Live per bulan.</p>
                     </div>
                     <span class="inline-flex items-center gap-1 rounded-full bg-sp-primary/10 px-2.5 py-1 text-[11px] font-semibold text-sp-primary whitespace-nowrap">
                         <i class="bi bi-flag"></i> {{ number_format(array_sum($goLiveByMonth), 0, ',', '.') }} target
@@ -158,9 +158,9 @@
                 />
             </x-card>
 
-            <x-card title="Pengajuan per Tahap" subtitle="Berdasarkan tahap timeline saat ini">
+            <x-card title="Approval per Tahap" subtitle="Berdasarkan tahap timeline saat ini">
                 @if($stageRows->isEmpty())
-                    <div class="py-8 text-center text-sm text-gray-500">Belum ada data pengajuan.</div>
+                    <div class="py-8 text-center text-sm text-gray-500">Belum ada data approval.</div>
                 @else
                     <div class="space-y-2.5">
                         @php $maxStage = $stageRows->max('total') ?: 1; @endphp
@@ -182,12 +182,12 @@
     </div>
 
     <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
-        <x-card title="Pengajuan Aktif" subtitle="Diurutkan berdasarkan target Go Live terdekat">
+        <x-card title="Approval Aktif" subtitle="Diurutkan berdasarkan target Go Live terdekat">
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm">
                     <thead>
                         <tr class="border-b border-gray-200 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                            <th class="px-3 py-2">Pengajuan</th>
+                            <th class="px-3 py-2">Keluhan</th>
                             <th class="px-3 py-2">Tahap</th>
                             <th class="px-3 py-2">Target</th>
                             <th class="px-3 py-2 text-right">Sisa</th>
@@ -220,7 +220,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="px-3 py-6 text-center text-gray-500">Belum ada pengajuan aktif.</td></tr>
+                            <tr><td colspan="4" class="px-3 py-6 text-center text-gray-500">Belum ada approval aktif.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

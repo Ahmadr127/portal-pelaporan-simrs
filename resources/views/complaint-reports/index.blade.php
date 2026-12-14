@@ -63,7 +63,7 @@
             </div>
         </form>
 
-        <x-table :columns="['Waktu', 'Unit', 'Kategori', 'Keluhan', 'Pelapor', 'Aksi']" :pagination="$reports" class="border-0 rounded-none shadow-none" empty="Belum ada pelaporan.">
+        <x-table :columns="['Waktu', 'Unit', 'Kategori', 'Keluhan', 'Status Approval', 'Pelapor', 'Aksi']" :pagination="$reports" class="border-0 rounded-none shadow-none" empty="Belum ada pelaporan.">
             @foreach($reports as $report)
                 <tr class="hover:bg-gray-50">
                     <td class="px-4 py-2.5 text-xs whitespace-nowrap">{{ $report->created_at?->format('d/m/Y H:i') }}</td>
@@ -85,6 +85,31 @@
                         @php $first = $report->items->first(); @endphp
                         <div class="max-w-md truncate" title="{{ $first->keluhan ?? $report->keluhan }}">{{ $first->keluhan ?? $report->keluhan }}</div>
                         @if($itemCount > 1)<div class="text-[11px] text-gray-400 mt-0.5">{{ $itemCount }} keluhan</div>@endif
+                    </td>
+                    <td class="px-4 py-2.5 text-xs whitespace-nowrap">
+                        @php $ap = $report->approval; @endphp
+                        @if($ap)
+                            @php
+                                $apColor = match ($ap->status) {
+                                    'draft' => 'bg-gray-100 text-gray-700',
+                                    'submitted' => 'bg-sky-100 text-sky-800',
+                                    'review' => 'bg-blue-100 text-blue-800',
+                                    'revision' => 'bg-amber-100 text-amber-800',
+                                    'approved' => 'bg-emerald-100 text-emerald-800',
+                                    'implementation' => 'bg-indigo-100 text-indigo-800',
+                                    'go_live' => 'bg-sp-primary/15 text-sp-primary',
+                                    'rejected' => 'bg-red-100 text-red-800',
+                                    default => 'bg-gray-100 text-gray-700',
+                                };
+                            @endphp
+                            @if(auth()->user()->canAccessApprovals())
+                                <a href="{{ route('approvals.show', $ap) }}" class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $apColor }}">{{ $ap->statusLabel() }}</a>
+                            @else
+                                <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $apColor }}">{{ $ap->statusLabel() }}</span>
+                            @endif
+                        @else
+                            <span class="text-gray-400">—</span>
+                        @endif
                     </td>
                     <td class="px-4 py-2.5 text-xs">{{ $report->creator->name ?? $report->creator->username ?? '—' }}</td>
                     <td class="px-4 py-2.5">

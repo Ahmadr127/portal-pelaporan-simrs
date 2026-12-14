@@ -6,6 +6,7 @@ use App\Exports\ComplaintReportExport;
 use App\Models\ComplaintCategory;
 use App\Models\ComplaintReport;
 use App\Models\ComplaintReportAttachment;
+use App\Services\ApprovalService;
 use App\Services\Integration\DbUserService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -18,11 +19,14 @@ use Throwable;
 
 class ComplaintReportController extends Controller
 {
-    public function __construct(private readonly DbUserService $dbUsers) {}
+    public function __construct(
+        private readonly DbUserService $dbUsers,
+        private readonly ApprovalService $approvalService,
+    ) {}
 
     public function index(Request $request)
     {
-        $query = ComplaintReport::with(['creator.role', 'category', 'items.category'])
+        $query = ComplaintReport::with(['creator.role', 'category', 'items.category', 'approval'])
             ->where('created_by', auth()->id())
             ->latest();
 
@@ -33,7 +37,7 @@ class ComplaintReportController extends Controller
 
     public function report(Request $request)
     {
-        $query = ComplaintReport::with(['creator.role', 'category', 'items.category'])->latest();
+        $query = ComplaintReport::with(['creator.role', 'category', 'items.category', 'approval'])->latest();
 
         $this->applyFilters($query, $request);
 
@@ -234,29 +238,39 @@ class ComplaintReportController extends Controller
         $data = $this->validated($request);
         $unitName = $this->resolveUnitName($data['unit_id'] ?? null);
 
-        DB::transaction(function () use ($request, $data, $unitName) {
-            $firstItem = $data['items'][0];
-            $firstCategory = ComplaintCategory::find($firstItem['category_id']);
+        $report = DB::transaction(function () use ($request, $data, $unitName) {
+            $category = ComplaintCategory::find($data['category_id']);
 
             $report = ComplaintReport::create([
-                'keluhan' => $firstItem['keluhan'],
-                'category_id' => $firstCategory?->id,
-                'kategori_keluhan' => $firstCategory?->name,
+                'keluhan' => $data['keluhan'],
+                'category_id' => $category?->id,
+                'kategori_keluhan' => $category?->name,
                 'unit_id' => $data['unit_id'] ?: null,
                 'unit_name' => $unitName,
                 'created_by' => auth()->id(),
             ]);
 
-            $this->syncItems($report, $data['items']);
+            // Satu keluhan = satu item (menjaga kompatibilitas export & tampilan lama).
+            $report->items()->create([
+                'category_id' => $category?->id,
+                'kategori_keluhan' => $category?->name,
+                'keluhan' => $data['keluhan'],
+            ]);
+
             $this->storeAttachments($report, $request);
+
+            // Setiap keluhan otomatis masuk antrean approval (idempoten).
+            $this->approvalService->createForComplaint($report);
+
+            return $report;
         });
 
-        return redirect()->route('complaint-reports.index')->with('success', 'Pelaporan berhasil dikirim.');
+        return redirect()->route('complaint-reports.index')->with('success', 'Pelaporan berhasil dikirim dan masuk antrean approval.');
     }
 
     public function show(ComplaintReport $complaintReport)
     {
-        $complaintReport->load(['creator.role', 'category', 'items.category', 'attachments']);
+        $complaintReport->load(['creator.role', 'category', 'items.category', 'attachments', 'approval']);
 
         return view('complaint-reports.show', compact('complaintReport'));
     }
@@ -277,21 +291,29 @@ class ComplaintReportController extends Controller
         $unitName = $this->resolveUnitName($data['unit_id'] ?? null);
 
         DB::transaction(function () use ($request, $complaintReport, $data, $unitName) {
-            $firstItem = $data['items'][0];
-            $firstCategory = ComplaintCategory::find($firstItem['category_id']);
+            $category = ComplaintCategory::find($data['category_id']);
 
             $complaintReport->update([
-                'keluhan' => $firstItem['keluhan'],
-                'category_id' => $firstCategory?->id,
-                'kategori_keluhan' => $firstCategory?->name,
+                'keluhan' => $data['keluhan'],
+                'category_id' => $category?->id,
+                'kategori_keluhan' => $category?->name,
                 'unit_id' => $data['unit_id'] ?: null,
                 'unit_name' => $unitName,
             ]);
 
             $complaintReport->items()->get()->each->delete();
-            $this->syncItems($complaintReport, $data['items']);
+            $complaintReport->items()->create([
+                'category_id' => $category?->id,
+                'kategori_keluhan' => $category?->name,
+                'keluhan' => $data['keluhan'],
+            ]);
+
             $this->storeAttachments($complaintReport, $request);
             $this->deleteMarkedAttachments($complaintReport, $request);
+
+            // Judul/unit approval mengikuti keluhan terbaru (approval lama tanpa
+            // approval pun akan dibuatkan di sini agar konsisten).
+            $this->approvalService->createForComplaint($complaintReport->refresh());
         });
 
         return redirect()->route('complaint-reports.index')->with('success', 'Pelaporan berhasil diperbarui.');
@@ -311,20 +333,17 @@ class ComplaintReportController extends Controller
     {
         return $request->validate([
             'unit_id' => ['required', 'integer'],
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.category_id' => ['required', 'integer', Rule::exists('complaint_categories', 'id')->where('is_active', true)],
-            'items.*.keluhan' => ['required', 'string', 'max:5000'],
+            'category_id' => ['required', 'integer', Rule::exists('complaint_categories', 'id')->where('is_active', true)],
+            'keluhan' => ['required', 'string', 'max:5000'],
             'attachments' => ['nullable', 'array'],
             'attachments.*' => ['file', 'max:5120', 'mimes:jpg,jpeg,png,pdf'],
             'remove_attachments' => ['nullable', 'array'],
             'remove_attachments.*' => ['integer'],
         ], [
             'unit_id.required' => 'Unit wajib dipilih.',
-            'items.required' => 'Minimal satu keluhan harus diisi.',
-            'items.min' => 'Minimal satu keluhan harus diisi.',
-            'items.*.category_id.required' => 'Kategori keluhan wajib dipilih.',
-            'items.*.category_id.exists' => 'Kategori keluhan tidak valid/aktif.',
-            'items.*.keluhan.required' => 'Keluhan wajib diisi.',
+            'category_id.required' => 'Kategori keluhan wajib dipilih.',
+            'category_id.exists' => 'Kategori keluhan tidak valid/aktif.',
+            'keluhan.required' => 'Keluhan wajib diisi.',
             'attachments.*.max' => 'Ukuran lampiran maksimal 5MB.',
             'attachments.*.mimes' => 'Format lampiran harus jpg, jpeg, png, atau pdf.',
         ]);
@@ -378,20 +397,6 @@ class ComplaintReportController extends Controller
             return $match->nama_unit ?? null;
         } catch (Throwable) {
             return null;
-        }
-    }
-
-    private function syncItems(ComplaintReport $report, array $items): void
-    {
-        $categoryNames = ComplaintCategory::whereIn('id', collect($items)->pluck('category_id')->filter()->all())
-            ->pluck('name', 'id');
-
-        foreach ($items as $item) {
-            $report->items()->create([
-                'category_id' => $item['category_id'],
-                'kategori_keluhan' => $categoryNames[$item['category_id']] ?? null,
-                'keluhan' => $item['keluhan'],
-            ]);
         }
     }
 
