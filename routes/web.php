@@ -63,10 +63,7 @@ Route::middleware('auth')->group(function () {
 
     // Role Management routes
     Route::middleware('permission:manage_roles')->group(function () {
-        Route::post('roles/{role}/permissions/{permission}/toggle', [RoleController::class, 'togglePermission'])
-            ->name('roles.permissions.toggle');
-
-        Route::resource('roles', RoleController::class);
+        Route::resource('roles', RoleController::class)->except(['show']);
     });
 
     // Permission Management routes

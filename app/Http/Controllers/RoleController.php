@@ -15,21 +15,14 @@ class RoleController extends Controller
     public function index(\Illuminate\Http\Request $request)
     {
         $roles = $this->roleService->getRoles($request->only(['search', 'date_from', 'date_to', 'per_page']));
-        $permissions = Permission::orderBy('name')->get();
-        $stats = $this->roleService->getStats();
 
-        return view('roles.index', [
-            'roles' => $roles,
-            'permissions' => $permissions,
-            'totalRoles' => $stats['total'],
-            'activeRoles' => $stats['active'],
-            'inactiveRoles' => $stats['inactive'],
-        ]);
+        return view('roles.index', compact('roles'));
     }
 
     public function create()
     {
-        $permissions = Permission::all();
+        $permissions = Permission::orderBy('display_name')->get();
+
         return view('roles.create', compact('permissions'));
     }
 
@@ -41,7 +34,9 @@ class RoleController extends Controller
 
     public function edit(Role $role)
     {
-        $permissions = Permission::all();
+        $role->load('permissions');
+        $permissions = Permission::orderBy('display_name')->get();
+
         return view('roles.edit', compact('role', 'permissions'));
     }
 
@@ -59,17 +54,5 @@ class RoleController extends Controller
         }
 
         return redirect()->route('roles.index')->with('success', 'Role berhasil dihapus!');
-    }
-
-    /**
-     * Toggle satu permission pada sebuah role (dipakai matriks di halaman Roles).
-     */
-    public function togglePermission(Role $role, Permission $permission)
-    {
-        $result = $role->permissions()->toggle($permission->id);
-
-        return response()->json([
-            'attached' => count($result['attached']) > 0,
-        ]);
     }
 }
