@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ComplaintReport;
+use App\Models\Approval;
+use App\Models\ApprovalTimeline;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
@@ -10,7 +11,6 @@ use App\Services\Integration\DbUserService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class DashboardController extends Controller
@@ -20,12 +20,40 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
+        $canSeeAll = $user->canViewAllApprovals();
+
+        $base = Approval::query()
+            ->when(! $canSeeAll, fn ($query) => $query->where('requester_id', $user->id));
 
         $stats = [
-            ['label' => 'Pengguna', 'value' => User::count(), 'icon' => 'bi-people-fill', 'color' => 'bg-sp-primary'],
-            ['label' => 'Roles', 'value' => Role::count(), 'icon' => 'bi-person-fill-check', 'color' => 'bg-blue-500'],
-            ['label' => 'Permissions', 'value' => Permission::count(), 'icon' => 'bi-key-fill', 'color' => 'bg-purple-500'],
-            ['label' => 'Total Pelaporan', 'value' => ComplaintReport::count(), 'icon' => 'bi-clipboard2-pulse-fill', 'color' => 'bg-emerald-500'],
+            [
+                'label' => 'Total Approval',
+                'value' => (clone $base)->count(),
+                'icon' => 'bi-clipboard-check',
+                'color' => 'bg-sp-primary',
+                'hint' => $canSeeAll ? 'Seluruh pengajuan' : 'Pengajuan Anda',
+            ],
+            [
+                'label' => 'Dalam Review',
+                'value' => (clone $base)->whereIn('status', [Approval::STATUS_SUBMITTED, Approval::STATUS_REVIEW])->count(),
+                'icon' => 'bi-search',
+                'color' => 'bg-blue-500',
+                'hint' => 'Menunggu keputusan',
+            ],
+            [
+                'label' => 'Disetujui',
+                'value' => (clone $base)->whereIn('status', [Approval::STATUS_APPROVED, Approval::STATUS_IMPLEMENTATION])->count(),
+                'icon' => 'bi-check2-circle',
+                'color' => 'bg-emerald-500',
+                'hint' => 'Siap implementasi',
+            ],
+            [
+                'label' => 'Sudah Go Live',
+                'value' => (clone $base)->where('status', Approval::STATUS_GO_LIVE)->count(),
+                'icon' => 'bi-flag-fill',
+                'color' => 'bg-indigo-500',
+                'hint' => 'Tahap akhir selesai',
+            ],
         ];
 
         $units = collect();
@@ -34,9 +62,7 @@ class DashboardController extends Controller
         } catch (Throwable) {
             $units = collect();
         }
-        $dbUnitCount = $units->count();
 
-        // Tren bulanan pelaporan per unit pada tahun dan unit yang dipilih.
         $selectedYear = (int) $request->query('year', now()->year);
         if ($selectedYear < 2000 || $selectedYear > 2100) {
             $selectedYear = now()->year;
@@ -47,10 +73,20 @@ class DashboardController extends Controller
             $selectedUnitId = null;
         }
 
-        $availableYears = ComplaintReport::query()
-            ->whereNotNull('created_at')
-            ->when($selectedUnitId, fn ($query) => $query->where('unit_id', $selectedUnitId))
-            ->selectRaw("EXTRACT(YEAR FROM created_at)::int as year")
+        $selectedStatus = $request->filled('status') && in_array($request->query('status'), Approval::STATUSES, true)
+            ? (string) $request->query('status')
+            : null;
+
+        $applyScope = function ($query) use ($canSeeAll, $user, $selectedUnitId, $selectedStatus) {
+            return $query
+                ->when(! $canSeeAll, fn ($q) => $q->where('requester_id', $user->id))
+                ->when($selectedUnitId, fn ($q) => $q->where('unit_id', $selectedUnitId))
+                ->when($selectedStatus, fn ($q) => $q->where('status', $selectedStatus));
+        };
+
+        $availableYears = $applyScope(Approval::query())
+            ->whereNotNull('target_go_live')
+            ->selectRaw('EXTRACT(YEAR FROM target_go_live)::int as year')
             ->distinct()
             ->orderByDesc('year')
             ->pluck('year')
@@ -60,84 +96,86 @@ class DashboardController extends Controller
             ->sortDesc()
             ->values();
 
+        // Milestone: jumlah approval per tahap saat ini.
+        $stageRows = $applyScope(Approval::query())
+            ->with('timelines')
+            ->get()
+            ->groupBy(fn (Approval $approval) => $approval->currentStage()?->stage_name ?? 'Belum ada timeline')
+            ->map(fn ($group, $stage) => [
+                'stage' => $stage,
+                'total' => $group->count(),
+            ])
+            ->sortByDesc('total')
+            ->values();
+
         $monthLabels = [
             'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
             'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
         ];
 
+        // Go Live per bulan pada tahun terpilih (dari target go live).
+        $goLiveByMonth = array_fill(0, 12, 0);
         $yearStart = Carbon::create($selectedYear, 1, 1)->startOfYear();
         $yearEnd = Carbon::create($selectedYear, 12, 31)->endOfYear();
 
-        $monthlyRows = ComplaintReport::query()
-            ->selectRaw('COALESCE(unit_id, 0) as unit_key')
-            ->selectRaw("MAX(COALESCE(NULLIF(TRIM(unit_name), ''), 'Tanpa Unit')) as unit_label")
-            ->selectRaw('EXTRACT(MONTH FROM created_at)::int as month_number')
+        $goLiveRows = $applyScope(Approval::query())
+            ->whereBetween('target_go_live', [$yearStart->toDateString(), $yearEnd->toDateString()])
+            ->selectRaw('EXTRACT(MONTH FROM target_go_live)::int as month_number')
             ->selectRaw('COUNT(*) as total')
-            ->whereBetween('created_at', [$yearStart, $yearEnd])
-            ->when($selectedUnitId, fn ($query) => $query->where('unit_id', $selectedUnitId))
-            ->groupByRaw('COALESCE(unit_id, 0), EXTRACT(MONTH FROM created_at)')
+            ->groupByRaw('EXTRACT(MONTH FROM target_go_live)')
             ->get();
 
-        $unitTrends = $monthlyRows
-            ->groupBy('unit_key')
-            ->map(function ($rows) {
-                $data = array_fill(0, 12, 0);
+        foreach ($goLiveRows as $row) {
+            $index = (int) $row->month_number - 1;
+            if ($index >= 0 && $index < 12) {
+                $goLiveByMonth[$index] = (int) $row->total;
+            }
+        }
 
-                foreach ($rows as $row) {
-                    $index = (int) $row->month_number - 1;
-                    if ($index >= 0 && $index < 12) {
-                        $data[$index] = (int) $row->total;
-                    }
-                }
-
-                return [
-                    'unit' => $rows->first()->unit_label,
-                    'data' => $data,
-                    'total' => array_sum($data),
-                ];
-            })
-            ->sortBy([
-                ['total', 'desc'],
-                ['unit', 'asc'],
-            ])
-            ->values();
-
-        // Recent pelaporan per unit per bulan (bulan ini & 2 bulan sebelumnya, per unit)
-        $recentPerUnitMonth = ComplaintReport::select(
-                DB::raw("to_char(created_at, 'YYYY-MM') as bulan"),
-                'unit_name',
-                DB::raw('count(*) as total')
-            )
-            ->where('created_at', '>=', now()->startOfMonth()->subMonths(2))
-            ->groupBy('bulan', 'unit_name')
-            ->orderByDesc('bulan')
-            ->orderByDesc('total')
-            ->get();
-
-        $recentReports = ComplaintReport::with(['creator', 'category', 'items.category'])
-            ->latest()
+        $activeApprovals = $applyScope(Approval::query())
+            ->with(['requester', 'timelines'])
+            ->whereNotIn('status', [Approval::STATUS_GO_LIVE, Approval::STATUS_REJECTED])
+            ->orderByRaw('target_go_live IS NULL')
+            ->orderBy('target_go_live')
             ->limit(10)
+            ->get();
+
+        $overdueCount = $applyScope(Approval::query())
+            ->whereNotIn('status', [Approval::STATUS_GO_LIVE, Approval::STATUS_REJECTED])
+            ->whereNotNull('target_go_live')
+            ->whereDate('target_go_live', '<', now()->toDateString())
+            ->count();
+
+        $upcomingTimelines = ApprovalTimeline::query()
+            ->with('approval')
+            ->whereHas('approval', fn ($q) => $applyScope($q))
+            ->whereIn('status', [ApprovalTimeline::STATUS_PENDING, ApprovalTimeline::STATUS_IN_PROGRESS, ApprovalTimeline::STATUS_BLOCKED])
+            ->whereNotNull('planned_date')
+            ->orderBy('planned_date')
+            ->limit(8)
             ->get();
 
         $selectedUnitLabel = null;
         if ($selectedUnitId) {
-            $selectedUnitLabel = $units->firstWhere('id', $selectedUnitId)?->nama_unit
-                ?? ($unitTrends->first()['unit'] ?? null);
+            $selectedUnitLabel = $units->firstWhere('id', $selectedUnitId)?->nama_unit;
         }
 
         return view('dashboard', compact(
             'user',
             'stats',
-            'unitTrends',
+            'stageRows',
             'monthLabels',
+            'goLiveByMonth',
             'selectedYear',
             'availableYears',
             'units',
             'selectedUnitId',
             'selectedUnitLabel',
-            'recentPerUnitMonth',
-            'recentReports',
-            'dbUnitCount'
+            'selectedStatus',
+            'activeApprovals',
+            'upcomingTimelines',
+            'overdueCount',
+            'canSeeAll',
         ));
     }
 }

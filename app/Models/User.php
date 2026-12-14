@@ -72,4 +72,16 @@ class User extends Authenticatable
         return (bool) $this->role?->hasPermission($permission);
     }
 
+    /**
+     * Boleh melihat seluruh pengajuan approval lintas pengguna.
+     *
+     * Reviewer dan approver secara implisit melihat semua pengajuan
+     * karena mereka harus memutuskan pengajuan milik orang lain.
+     */
+    public function canViewAllApprovals(): bool
+    {
+        return $this->hasPermission('view_all_approvals')
+            || $this->hasPermission('review_approvals')
+            || $this->hasPermission('approve_approvals');
+    }
 }

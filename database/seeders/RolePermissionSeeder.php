@@ -18,6 +18,10 @@ class RolePermissionSeeder extends Seeder
             ['name' => 'manage_complaint_reports', 'display_name' => 'Kelola Pelaporan', 'description' => 'Membuat dan mengelola pelaporan keluhan'],
             ['name' => 'manage_complaint_categories', 'display_name' => 'Kelola Kategori Keluhan', 'description' => 'Mengelola kategori keluhan dinamis'],
             ['name' => 'view_all_complaint_reports', 'display_name' => 'Lihat Semua Pelaporan', 'description' => 'Melihat seluruh pelaporan keluhan dari semua pengguna'],
+            ['name' => 'manage_approvals', 'display_name' => 'Kelola Approval', 'description' => 'Membuat dan mengubah pengajuan approval beserta timeline'],
+            ['name' => 'review_approvals', 'display_name' => 'Review Approval', 'description' => 'Melakukan review pengajuan approval'],
+            ['name' => 'approve_approvals', 'display_name' => 'Setujui Approval', 'description' => 'Menyetujui, menolak, atau meminta revisi pengajuan approval'],
+            ['name' => 'view_all_approvals', 'display_name' => 'Lihat Semua Approval', 'description' => 'Melihat seluruh pengajuan approval dari semua pengguna'],
         ];
 
         foreach ($permissions as $permission) {
@@ -36,7 +40,7 @@ class RolePermissionSeeder extends Seeder
 
         $adminRole->permissions()->syncWithoutDetaching(Permission::all());
         $userRole->permissions()->syncWithoutDetaching(
-            Permission::whereIn('name', ['view_dashboard'])->get()
+            Permission::whereIn('name', ['view_dashboard', 'manage_approvals'])->get()
         );
     }
 }

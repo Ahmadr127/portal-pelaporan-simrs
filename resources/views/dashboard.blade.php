@@ -6,55 +6,74 @@
 <div class="space-y-5">
     <x-card>
         <h2 class="text-2xl font-bold text-gray-900">Selamat Datang, {{ $user->name }}!</h2>
-        <p class="text-gray-500 mb-4">Portal Pelaporan SIMRS</p>
+        <p class="text-gray-500 mb-4">Ringkasan milestone pengajuan approval sampai Go Live</p>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            @if($user->hasPermission('manage_complaint_reports') || $user->hasPermission('view_dashboard'))
-            <a href="{{ route('complaint-reports.create') }}" class="flex items-center p-3 bg-sp-primary/5 hover:bg-sp-primary/10 rounded-lg transition-colors group">
-                <div class="w-9 h-9 bg-sp-primary rounded-lg flex items-center justify-center mr-3 text-white flex-shrink-0 shadow-sm"><i class="bi bi-plus-circle-fill"></i></div>
-                <div>
-                    <div class="font-semibold text-sp-navy">Buat Pelaporan</div>
-                    <div class="text-xs text-sp-primary">Input keluhan baru</div>
-                </div>
-            </a>
+            @if($user->hasPermission('manage_approvals'))
+                <a href="{{ route('approvals.create') }}" class="flex items-center p-3 bg-sp-primary/5 hover:bg-sp-primary/10 rounded-lg transition-colors group">
+                    <div class="w-9 h-9 bg-sp-primary rounded-lg flex items-center justify-center mr-3 text-white flex-shrink-0 shadow-sm"><i class="bi bi-plus-circle-fill"></i></div>
+                    <div>
+                        <div class="font-semibold text-sp-navy">Buat Pengajuan</div>
+                        <div class="text-xs text-sp-primary">Ajukan usulan baru</div>
+                    </div>
+                </a>
             @endif
 
-            <a href="{{ route('complaint-reports.index') }}" class="flex items-center p-3 bg-blue-500/5 hover:bg-blue-500/10 rounded-lg transition-colors group">
-                <div class="w-9 h-9 bg-blue-500 rounded-lg flex items-center justify-center mr-3 text-white flex-shrink-0 shadow-sm"><i class="bi bi-clipboard2-pulse-fill"></i></div>
-                <div>
-                    <div class="font-semibold text-sp-navy">Data Pelaporan</div>
-                    <div class="text-xs text-blue-500">Lihat semua pelaporan</div>
-                </div>
-            </a>
+            @if($user->hasPermission('manage_approvals'))
+                <a href="{{ route('approvals.index') }}" class="flex items-center p-3 bg-blue-500/5 hover:bg-blue-500/10 rounded-lg transition-colors group">
+                    <div class="w-9 h-9 bg-blue-500 rounded-lg flex items-center justify-center mr-3 text-white flex-shrink-0 shadow-sm"><i class="bi bi-clipboard-check"></i></div>
+                    <div>
+                        <div class="font-semibold text-sp-navy">Pengajuan Saya</div>
+                        <div class="text-xs text-blue-500">Lihat pengajuan & timeline</div>
+                    </div>
+                </a>
+            @endif
 
-            @if($user->hasPermission('manage_users'))
-            <a href="{{ route('directory-users.index') }}" class="flex items-center p-3 bg-emerald-500/5 hover:bg-emerald-500/10 rounded-lg transition-colors group">
-                <div class="w-9 h-9 bg-emerald-500 rounded-lg flex items-center justify-center mr-3 text-white flex-shrink-0 shadow-sm"><i class="bi bi-people-fill"></i></div>
-                <div>
-                    <div class="font-semibold text-sp-navy">Pengguna db_user</div>
-                    <div class="text-xs text-emerald-600">Kelola user sumber db_user</div>
-                </div>
-            </a>
+            @if($canSeeAll)
+                <a href="{{ route('approvals-all.index') }}" class="flex items-center p-3 bg-emerald-500/5 hover:bg-emerald-500/10 rounded-lg transition-colors group">
+                    <div class="w-9 h-9 bg-emerald-500 rounded-lg flex items-center justify-center mr-3 text-white flex-shrink-0 shadow-sm"><i class="bi bi-people-fill"></i></div>
+                    <div>
+                        <div class="font-semibold text-sp-navy">Semua Approval</div>
+                        <div class="text-xs text-emerald-600">Seluruh pengajuan & review</div>
+                    </div>
+                </a>
             @endif
         </div>
     </x-card>
 
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        @foreach($stats as $stat)
+            <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-4">
+                <div class="flex items-start justify-between">
+                    <div class="min-w-0">
+                        <div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">{{ $stat['label'] }}</div>
+                        <div class="text-2xl font-bold text-sp-navy mt-1">{{ number_format($stat['value'], 0, ',', '.') }}</div>
+                        <div class="text-[11px] text-gray-400 mt-0.5">{{ $stat['hint'] }}</div>
+                    </div>
+                    <div class="w-9 h-9 {{ $stat['color'] }} rounded-lg flex items-center justify-center text-white flex-shrink-0">
+                        <i class="bi {{ $stat['icon'] }}"></i>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+    </div>
+
     <div class="space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
             <div>
-                <h3 class="text-base font-bold text-sp-navy">Jumlah Pelaporan per Unit</h3>
+                <h3 class="text-base font-bold text-sp-navy">Milestone Approval</h3>
                 <p class="text-xs text-gray-500 mt-0.5">
-                    @if($selectedUnitLabel)
-                        Tren 12 bulan pelaporan unit {{ $selectedUnitLabel }} pada tahun {{ $selectedYear }}.
-                    @else
-                        Tren 12 bulan pelaporan setiap unit pada tahun {{ $selectedYear }}.
+                    Jumlah pengajuan berdasarkan tahap saat ini dan jadwal Go Live tahun {{ $selectedYear }}.
+                    @if($selectedUnitLabel) Unit {{ $selectedUnitLabel }}. @endif
+                    @if($overdueCount > 0)
+                        <span class="text-red-600 font-semibold">{{ $overdueCount }} pengajuan melewati target Go Live.</span>
                     @endif
                 </p>
             </div>
             <form method="GET" class="flex flex-wrap items-center gap-2">
                 <label for="dashboard-unit" class="text-xs font-semibold text-gray-600">Unit</label>
                 <select id="dashboard-unit" name="unit_id" onchange="this.form.submit()"
-                        class="px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white max-w-[260px] focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+                        class="px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white max-w-[220px] focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
                     <option value="">Semua Unit</option>
                     @if($selectedUnitId && !$units->contains(fn ($unit) => (int) $unit->id === $selectedUnitId))
                         <option value="{{ $selectedUnitId }}" selected>{{ $selectedUnitLabel ?? 'Unit #'.$selectedUnitId }}</option>
@@ -63,6 +82,14 @@
                         <option value="{{ $unit->id }}" @selected($selectedUnitId === (int) $unit->id)>
                             {{ $unit->nama_unit }}{{ $unit->kode_unit ? ' ('.$unit->kode_unit.')' : '' }}
                         </option>
+                    @endforeach
+                </select>
+                <label for="dashboard-status" class="text-xs font-semibold text-gray-600">Status</label>
+                <select id="dashboard-status" name="status" onchange="this.form.submit()"
+                        class="px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+                    <option value="">Semua Status</option>
+                    @foreach(\App\Models\Approval::STATUS_LABELS as $value => $label)
+                        <option value="{{ $value }}" @selected($selectedStatus === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
                 <label for="dashboard-year" class="text-xs font-semibold text-gray-600">Tahun</label>
@@ -78,132 +105,153 @@
             </form>
         </div>
 
-        @if($unitTrends->isNotEmpty())
-            <div class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
-                @foreach($unitTrends as $trend)
-                    <x-card>
-                        <div class="flex items-start justify-between gap-3 mb-2">
-                            <div class="min-w-0">
-                                <h5 class="font-bold text-sp-navy truncate" title="{{ $trend['unit'] }}">{{ $trend['unit'] }}</h5>
-                                <p class="text-[11px] text-gray-500 mt-0.5">Tren bulanan {{ $selectedYear }}</p>
-                            </div>
-                            <span class="inline-flex items-center gap-1 rounded-full bg-sp-primary/10 px-2.5 py-1 text-[11px] font-semibold text-sp-primary whitespace-nowrap">
-                                <i class="bi bi-clipboard2-pulse"></i> {{ number_format($trend['total'], 0, ',', '.') }} laporan
-                            </span>
-                        </div>
-                        <x-chart
-                            type="line"
-                            :labels="$monthLabels"
-                            :datasets="[[
-                                'label' => 'Jumlah Pelaporan',
-                                'data' => $trend['data'],
-                                'borderColor' => '#007774',
-                                'backgroundColor' => 'rgba(0, 119, 116, 0.08)',
-                                'pointBackgroundColor' => '#ffffff',
-                                'pointBorderColor' => '#007774',
-                                'pointBorderWidth' => 2,
-                                'pointRadius' => 4,
-                                'pointHoverRadius' => 6,
-                                'pointHitRadius' => 12,
-                                'borderWidth' => 2.5,
-                                'tension' => 0.35,
-                                'fill' => true,
-                            ]]"
-                            :options="[
-                                'interaction' => ['mode' => 'index', 'intersect' => false],
-                                'plugins' => [
-                                    'legend' => ['display' => false],
-                                    'tooltip' => ['displayColors' => false],
-                                ],
-                                'scales' => [
-                                    'x' => [
-                                        'grid' => ['display' => false],
-                                        'ticks' => [
-                                            'autoSkip' => true,
-                                            'autoSkipPadding' => 6,
-                                            'maxRotation' => 45,
-                                            'minRotation' => 45,
-                                            'font' => ['size' => 9],
-                                        ],
-                                    ],
-                                    'y' => [
-                                        'beginAtZero' => true,
-                                        'suggestedMax' => 1,
-                                        'ticks' => [
-                                            'precision' => 0,
-                                            'font' => ['size' => 9],
-                                        ],
-                                        'grid' => [
-                                            'color' => 'rgba(148, 163, 184, 0.18)',
-                                        ],
-                                        'border' => ['display' => false],
-                                    ],
-                                ],
-                            ]"
-                            :height="220"
-                        />
-                    </x-card>
-                @endforeach
-            </div>
-        @else
-            <x-card>
-                <div class="py-10 text-center">
-                    <i class="bi bi-graph-up text-3xl text-gray-300"></i>
-                    <p class="mt-2 text-sm text-gray-500">
-                        Belum ada data pelaporan @if($selectedUnitLabel) untuk {{ $selectedUnitLabel }} @endif pada tahun {{ $selectedYear }}.
-                    </p>
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <x-card class="xl:col-span-2">
+                <div class="flex items-start justify-between gap-3 mb-2">
+                    <div class="min-w-0">
+                        <h5 class="font-bold text-sp-navy">Jadwal Go Live {{ $selectedYear }}</h5>
+                        <p class="text-[11px] text-gray-500 mt-0.5">Jumlah pengajuan dengan target Go Live per bulan.</p>
+                    </div>
+                    <span class="inline-flex items-center gap-1 rounded-full bg-sp-primary/10 px-2.5 py-1 text-[11px] font-semibold text-sp-primary whitespace-nowrap">
+                        <i class="bi bi-flag"></i> {{ number_format(array_sum($goLiveByMonth), 0, ',', '.') }} target
+                    </span>
                 </div>
+                <x-chart
+                    type="line"
+                    :labels="$monthLabels"
+                    :datasets="[[
+                        'label' => 'Target Go Live',
+                        'data' => $goLiveByMonth,
+                        'borderColor' => '#007774',
+                        'backgroundColor' => 'rgba(0, 119, 116, 0.08)',
+                        'pointBackgroundColor' => '#ffffff',
+                        'pointBorderColor' => '#007774',
+                        'pointBorderWidth' => 2,
+                        'pointRadius' => 4,
+                        'pointHoverRadius' => 6,
+                        'pointHitRadius' => 12,
+                        'borderWidth' => 2.5,
+                        'tension' => 0.35,
+                        'fill' => true,
+                    ]]"
+                    :options="[
+                        'interaction' => ['mode' => 'index', 'intersect' => false],
+                        'plugins' => [
+                            'legend' => ['display' => false],
+                            'tooltip' => ['displayColors' => false],
+                        ],
+                        'scales' => [
+                            'x' => [
+                                'grid' => ['display' => false],
+                                'ticks' => ['autoSkip' => true, 'maxRotation' => 45, 'minRotation' => 45, 'font' => ['size' => 9]],
+                            ],
+                            'y' => [
+                                'beginAtZero' => true,
+                                'suggestedMax' => 1,
+                                'ticks' => ['precision' => 0, 'font' => ['size' => 9]],
+                                'grid' => ['color' => 'rgba(148, 163, 184, 0.18)'],
+                                'border' => ['display' => false],
+                            ],
+                        ],
+                    ]"
+                    :height="240"
+                />
             </x-card>
-        @endif
+
+            <x-card title="Pengajuan per Tahap" subtitle="Berdasarkan tahap timeline saat ini">
+                @if($stageRows->isEmpty())
+                    <div class="py-8 text-center text-sm text-gray-500">Belum ada data pengajuan.</div>
+                @else
+                    <div class="space-y-2.5">
+                        @php $maxStage = $stageRows->max('total') ?: 1; @endphp
+                        @foreach($stageRows as $row)
+                            <div>
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-semibold text-gray-700 truncate" title="{{ $row['stage'] }}">{{ $row['stage'] }}</span>
+                                    <span class="font-bold text-sp-navy ml-2">{{ $row['total'] }}</span>
+                                </div>
+                                <div class="mt-1 h-2 rounded-full bg-gray-100 overflow-hidden">
+                                    <div class="h-full bg-sp-primary" style="width: {{ (int) round($row['total'] / $maxStage * 100) }}%"></div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </x-card>
+        </div>
     </div>
 
     <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
-        <x-card title="Recent Pelaporan per Unit per Bulan" subtitle="3 bulan terakhir">
+        <x-card title="Pengajuan Aktif" subtitle="Diurutkan berdasarkan target Go Live terdekat">
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm">
                     <thead>
                         <tr class="border-b border-gray-200 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                            <th class="px-3 py-2">Bulan</th>
-                            <th class="px-3 py-2">Unit</th>
-                            <th class="px-3 py-2 text-right">Jumlah</th>
+                            <th class="px-3 py-2">Pengajuan</th>
+                            <th class="px-3 py-2">Tahap</th>
+                            <th class="px-3 py-2">Target</th>
+                            <th class="px-3 py-2 text-right">Sisa</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
-                        @forelse($recentPerUnitMonth as $row)
-                            <tr class="hover:bg-gray-50">
-                                <td class="px-3 py-2 whitespace-nowrap">{{ $row->bulan }}</td>
-                                <td class="px-3 py-2">{{ $row->unit_name ?: 'Tanpa Unit' }}</td>
-                                <td class="px-3 py-2 text-right font-semibold text-sp-navy">{{ $row->total }}</td>
+                        @forelse($activeApprovals as $approval)
+                            @php
+                                $stage = $approval->currentStage();
+                                $days = $approval->daysToGoLive();
+                            @endphp
+                            <tr class="hover:bg-gray-50 align-top">
+                                <td class="px-3 py-2">
+                                    <a href="{{ route('approvals.show', $approval) }}" class="font-semibold text-sp-primary hover:underline line-clamp-1">{{ $approval->title }}</a>
+                                    <div class="text-[11px] text-gray-400">{{ $approval->unit_name ?: '—' }}</div>
+                                </td>
+                                <td class="px-3 py-2 text-xs">
+                                    <div>{{ $stage?->stage_name ?? '—' }}</div>
+                                    <div class="text-[11px] text-gray-400">{{ $approval->statusLabel() }}</div>
+                                </td>
+                                <td class="px-3 py-2 text-xs whitespace-nowrap">{{ $approval->target_go_live?->format('d/m/Y') ?? '—' }}</td>
+                                <td class="px-3 py-2 text-right text-xs whitespace-nowrap">
+                                    @if($days === null)
+                                        <span class="text-gray-400">—</span>
+                                    @elseif($days < 0)
+                                        <span class="font-semibold text-red-600">Lewat {{ abs($days) }}h</span>
+                                    @else
+                                        <span class="text-gray-600">{{ $days }}h</span>
+                                    @endif
+                                </td>
                             </tr>
                         @empty
-                            <tr><td colspan="3" class="px-3 py-6 text-center text-gray-500">Belum ada data.</td></tr>
+                            <tr><td colspan="4" class="px-3 py-6 text-center text-gray-500">Belum ada pengajuan aktif.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
         </x-card>
 
-        <x-card title="Pelaporan Terbaru" subtitle="10 pelaporan terakhir">
-            <div class="space-y-3">
-                @forelse($recentReports as $report)
+        <x-card title="Timeline Terdekat" subtitle="Tahap yang belum selesai">
+            <div class="space-y-2.5">
+                @forelse($upcomingTimelines as $timeline)
                     <div class="border border-gray-100 rounded-lg p-3 hover:bg-gray-50">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
-                                <div class="text-sm font-semibold text-gray-800 truncate">{{ $report->unit_name ?: 'Tanpa Unit' }}</div>
-                                <div class="text-xs text-gray-500 mt-0.5">
-                                    @php $first = $report->items->first(); $count = $report->items->count(); @endphp
-                                    {{ $first?->kategori_keluhan ?: ($report->kategori_keluhan ?: ($report->category->name ?? '-')) }}
-                                    @if($count > 1) · {{ $count }} keluhan @endif
-                                    · {{ $report->created_at?->format('d/m/Y H:i') }}
-                                </div>
+                                <div class="text-sm font-semibold text-gray-800 truncate">{{ $timeline->stage_name }}</div>
+                                <div class="text-xs text-gray-500 mt-0.5 truncate">{{ $timeline->approval?->title }}</div>
                             </div>
-                            <a href="{{ route('complaint-reports.show', $report) }}" class="text-xs font-semibold text-sp-primary hover:underline flex-shrink-0">Detail</a>
+                            <span class="text-[11px] font-semibold whitespace-nowrap {{ $timeline->isOverdue() ? 'text-red-600' : 'text-gray-500' }}">
+                                {{ $timeline->planned_date?->format('d/m/Y') }}
+                            </span>
                         </div>
-                        <p class="text-sm text-gray-700 mt-2 line-clamp-2">{{ $first?->keluhan ?: $report->keluhan }}</p>
-                        <div class="text-[11px] text-gray-400 mt-2">Oleh: {{ $report->creator->name ?? $report->creator->username ?? '-' }}</div>
+                        <div class="mt-1 flex items-center gap-2 text-[11px]">
+                            <span class="inline-flex px-2 py-0.5 rounded-full font-semibold {{ $timeline->status === 'blocked' ? 'bg-red-100 text-red-800' : ($timeline->status === 'in_progress' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-700') }}">
+                                {{ $timeline->statusLabel() }}
+                            </span>
+                            <span class="text-gray-400">{{ $timeline->approval?->unit_name ?: '—' }}</span>
+                            @if($timeline->note_type === 'alert')
+                                <span class="inline-flex items-center gap-0.5 text-amber-600 font-semibold"><i class="bi bi-exclamation-triangle"></i> Alert</span>
+                            @endif
+                        </div>
                     </div>
                 @empty
-                    <div class="text-sm text-gray-500 py-6 text-center">Belum ada pelaporan.</div>
+                    <div class="text-sm text-gray-500 py-6 text-center">Tidak ada timeline mendatang.</div>
                 @endforelse
             </div>
         </x-card>

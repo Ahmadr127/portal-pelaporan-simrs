@@ -8,16 +8,36 @@ use Illuminate\Support\Facades\Auth;
 
 class CheckPermission
 {
-    public function handle(Request $request, Closure $next, $permission)
+    /**
+     * Izinkan akses jika pengguna memiliki salah satu permission yang diminta.
+     *
+     * Contoh pemakaian: middleware('permission:manage_approvals,view_all_approvals')
+     * atau middleware('permission:manage_approvals|view_all_approvals').
+     */
+    public function handle(Request $request, Closure $next, string ...$permissions)
     {
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return redirect('/login');
         }
 
-        if (!Auth::user()->hasPermission($permission)) {
-            abort(403, 'Unauthorized action.');
+        $permissions = collect($permissions)
+            ->flatMap(fn ($permission) => preg_split('/[|,]/', (string) $permission))
+            ->map(fn ($permission) => trim($permission))
+            ->filter()
+            ->values();
+
+        if ($permissions->isEmpty()) {
+            return $next($request);
         }
 
-        return $next($request);
+        $user = Auth::user();
+
+        foreach ($permissions as $permission) {
+            if ($user->hasPermission($permission)) {
+                return $next($request);
+            }
+        }
+
+        abort(403, 'Unauthorized action.');
     }
 }
