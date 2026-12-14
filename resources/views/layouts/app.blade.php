@@ -11,12 +11,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    {{-- Google Fonts: non-blocking, fallback system font sambil menunggu --}}
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript>
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     </noscript>
-    {{-- Icon fonts: non-blocking agar tidak menahan render halaman --}}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" media="print" onload="this.media='all'">
     <noscript>
@@ -24,34 +22,23 @@
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     </noscript>
     
-    {{-- Sidebar CSS --}}
     <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}">
     
-    {{-- Sidebar JS - MUST load before Alpine.js to prevent flicker --}}
     <script src="{{ asset('js/sidebar.js') }}"></script>
 </head>
 <body class="bg-gray-100 overflow-x-hidden h-screen">
-    {{-- 
-        Alpine Component with separated desktop/mobile logic
-        - Desktop: toggles width via CSS class on html element
-        - Mobile: toggles visibility via transform
-    --}}
+ 
     <div x-data="sidebarComponent()" x-init="init()" class="h-full flex overflow-x-hidden">
         
-        <!-- Sidebar: No x-cloak, use CSS to control visibility -->
         <div class="sidebar fixed inset-y-0 left-0 z-50 bg-white flex flex-col h-screen lg:static lg:inset-0"
              :class="{ 'mobile-open': mobileOpen }">
             
-            <!-- Logo/Brand -->
             <div class="sidebar-header flex items-center justify-between px-6 pt-6 pb-3 border-b border-gray-100 flex-shrink-0">
                 <div class="flex items-center gap-2 overflow-hidden">
                     <img src="{{ asset('images/logo.png') }}" alt="Logo" class="sidebar-brand-logo h-[1.875rem] w-auto object-contain flex-shrink-0">
-                    {{-- Use CSS-driven visibility instead of x-show --}}
                     <span class="sidebar-text sidebar-brand-text truncate">Report SIMRS</span>
                 </div>
             </div>
-
-            <!-- Sidebar Navigation -->
             <nav class="flex-1 overflow-y-auto sidebar-scroll px-6 pt-6">
                 @php
                     $menuGroups = config('menu');
@@ -127,19 +114,14 @@
             </nav>
         </div>
 
-        <!-- Main Content Area -->
         <div class="flex-1 flex flex-col lg:ml-0 overflow-x-hidden max-w-full h-full">
-            <!-- Top Navigation Bar -->
             <header class="bg-white shadow-sm border-b border-gray-200">
                 <div class="flex items-center justify-between h-14 px-4">
                     <div class="flex items-center space-x-4">
-                        <!-- Toggle Button with separated logic -->
                         <button @click="toggle()" 
                                 class="p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50" 
                                 :title="getToggleTitle()">
-                            <!-- Mobile icon -->
                             <i class="fas text-lg lg:hidden" :class="mobileOpen ? 'fa-xmark' : 'fa-bars'"></i>
-                            <!-- Desktop icon -->
                             <i class="fas text-lg hidden lg:inline" :class="isCollapsed ? 'fa-angles-right' : 'fa-angles-left'"></i>
                         </button>
                         
@@ -148,14 +130,12 @@
                             <p class="text-sm text-gray-500">Sistem</p>
                         </div>
                         
-                        <!-- Mobile Title -->
                         <div class="sm:hidden">
                             <h2 class="text-lg font-extrabold text-sp-navy">@yield('title', 'Dashboard')</h2>
                         </div>
                     </div>
                     
                     <div class="flex items-center space-x-3">
-                        <!-- User Dropdown -->
                         <div class="relative" x-data="{ open: false }" @click.away="open = false">
                             <button @click="open = !open" class="flex items-center space-x-2 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50">
                                 <div class="w-8 h-8 bg-sp-primary rounded-full flex items-center justify-center">
@@ -167,7 +147,6 @@
                                 <i class="fas fa-chevron-down text-xs text-gray-400 transition-transform duration-200" :class="{ 'rotate-180': open }"></i>
                             </button>
                             
-                            <!-- Dropdown Menu -->
                             <div x-show="open" 
                                  x-transition:enter="transition ease-out duration-100"
                                  x-transition:enter-start="opacity-0 scale-95"
@@ -209,13 +188,11 @@
                 </div>
             </header>
 
-            <!-- Page Content -->
             <main class="flex-1 p-4 sm:p-6 lg:p-8 bg-gray-50 overflow-y-auto overflow-x-hidden max-w-full">
                 @yield('content')
             </main>
         </div>
 
-        <!-- Mobile Overlay -->
         <div x-show="mobileOpen" 
              @click="mobileOpen = false" 
              x-transition:enter="transition ease-out duration-300"
@@ -229,7 +206,6 @@
         </div>
     </div>
 
-    {{-- Load Alpine.js AFTER sidebar component is defined --}}
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     
     <script src="{{ asset('js/chart.umd.min.js') }}"></script>
