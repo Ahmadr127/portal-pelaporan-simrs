@@ -32,27 +32,7 @@ return [
     [
         'title' => 'Pengaturan',
         'menus' => [
-            [
-                'label' => 'Pengguna (db_user)',
-                'icon' => 'bi-people-fill',
-                'route' => 'directory-users.index',
-                'route_pattern' => 'directory-users.*',
-                'permission' => 'manage_users',
-            ],
-            [
-                'label' => 'Akses Pengguna',
-                'icon' => 'bi-person-fill-gear',
-                'route' => 'users.index',
-                'route_pattern' => 'users.*',
-                'permission' => 'manage_users',
-            ],
-            [
-                'label' => 'Roles',
-                'icon' => 'bi-person-fill-check',
-                'route' => 'roles.index',
-                'route_pattern' => 'roles.*',
-                'permission' => 'manage_roles',
-            ],
+          
         ],
     ],
     [
@@ -75,7 +55,7 @@ return [
         ],
     ],
     [
-        'title' => 'Data Master',
+        'title' => 'Pengaturan',
         'menus' => [
             [
                 'label' => 'Unit (db_user)',
@@ -84,11 +64,27 @@ return [
                 'route_pattern' => 'units.*',
                 'permission' => 'manage_users',
             ],
-        ],
-    ],
-    [
-        'title' => 'Laporan',
-        'menus' => [
+              [
+                'label' => 'Pengguna (db_user)',
+                'icon' => 'bi-people-fill',
+                'route' => 'directory-users.index',
+                'route_pattern' => 'directory-users.*',
+                'permission' => 'manage_users',
+            ],
+            [
+                'label' => 'Akses Pengguna',
+                'icon' => 'bi-person-fill-gear',
+                'route' => 'users.index',
+                'route_pattern' => 'users.*',
+                'permission' => 'manage_users',
+            ],
+            [
+                'label' => 'Roles',
+                'icon' => 'bi-person-fill-check',
+                'route' => 'roles.index',
+                'route_pattern' => 'roles.*',
+                'permission' => 'manage_roles',
+            ],
             [
                 'label' => 'Audit Log',
                 'icon' => 'bi-clock-history',
@@ -98,4 +94,5 @@ return [
             ],
         ],
     ],
+    
 ];

@@ -39,12 +39,6 @@
         </div>
     </x-card>
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        @foreach($stats as $stat)
-            <x-stats :label="$stat['label']" :value="$stat['value']" :icon="$stat['icon']" :color="$stat['color']" />
-        @endforeach
-    </div>
-
     <x-card title="Jumlah Pelaporan per Unit" subtitle="Top 10 unit berdasarkan jumlah pelaporan">
         @if(count($unitChartLabels) > 0)
             <x-chart

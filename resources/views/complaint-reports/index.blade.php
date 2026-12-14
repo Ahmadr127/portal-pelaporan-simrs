@@ -6,7 +6,7 @@
 <div class="space-y-4">
     <x-card padding="false">
         <x-slot name="title">Pelaporan Keluhan</x-slot>
-        <x-slot name="subtitle">Data pelaporan keluhan per unit.</x-slot>
+        <x-slot name="subtitle">Daftar pelaporan keluhan yang Anda buat.</x-slot>
         <x-slot name="actions">
             <a href="{{ route('complaint-reports.create') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark transition-colors">
                 <i class="bi bi-plus-lg"></i> Buat Pelaporan

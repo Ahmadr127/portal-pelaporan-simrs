@@ -18,7 +18,9 @@ class ComplaintReportController extends Controller
 
     public function index(Request $request)
     {
-        $query = ComplaintReport::with(['creator.role', 'category', 'items.category'])->latest();
+        $query = ComplaintReport::with(['creator.role', 'category', 'items.category'])
+            ->where('created_by', auth()->id())
+            ->latest();
 
         if ($request->filled('search')) {
             $s = trim((string) $request->search);

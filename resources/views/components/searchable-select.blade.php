@@ -21,6 +21,7 @@
         return [
             'value' => (string) ($option['value'] ?? $option['id'] ?? ''),
             'label' => (string) ($option['label'] ?? $option['name'] ?? ''),
+            'search' => (string) ($option['search'] ?? $option['label'] ?? $option['name'] ?? ''),
         ];
     })->values()->all();
 @endphp
@@ -42,7 +43,7 @@
         get filtered() {
             if (!this.search) return this.options;
             const q = this.search.toLowerCase();
-            return this.options.filter(o => String(o.label ?? '').toLowerCase().includes(q));
+            return this.options.filter(o => String(o.search ?? o.label ?? '').toLowerCase().includes(q));
         },
         init() {
             const found = this.options.find(o => String(o.value) === String(this.value));

@@ -14,15 +14,15 @@ document.addEventListener('alpine:init', () => {
                 plugins: {
                     legend: {
                         labels: {
-                            font: { family: 'Nunito', size: 12 },
+                            font: { family: 'Plus Jakarta Sans', size: 12 },
                             boxWidth: 12,
                             boxHeight: 8,
                             padding: 12,
                         },
                     },
                     tooltip: {
-                        bodyFont: { family: 'Nunito', size: 12 },
-                        titleFont: { family: 'Nunito', size: 13, weight: 'bold' },
+                        bodyFont: { family: 'Plus Jakarta Sans', size: 12 },
+                        titleFont: { family: 'Plus Jakarta Sans', size: 13, weight: 'bold' },
                         padding: 10,
                         boxPadding: 4,
                     },

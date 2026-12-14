@@ -11,11 +11,11 @@
     })
 }">
     <x-card padding="false">
-        <x-slot name="title">Kelola Users</x-slot>
-        <x-slot name="subtitle">Manajemen data pengguna sistem</x-slot>
+        <x-slot name="title">Akses Pengguna</x-slot>
+        <x-slot name="subtitle">Atur role dan status aktif profil akses lokal. Identitas &amp; kredensial dikelola di db_user.</x-slot>
         <x-slot name="actions">
-            <a href="{{ route('users.create') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark transition-colors">
-                <i class="bi bi-person-plus"></i> Tambah User
+            <a href="{{ route('directory-users.index') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark transition-colors">
+                <i class="bi bi-people-fill"></i> Kelola Pengguna db_user
             </a>
         </x-slot>
 
@@ -50,19 +50,7 @@
                 <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{{ $user->created_at->format('d/m/Y H:i') }}</td>
                 <td class="px-4 py-3 whitespace-nowrap">
                     <x-actions>
-                        <x-actions-item href="{{ route('users.edit', $user) }}" icon="bi-pencil" label="Edit" />
-                        @if($user->id !== auth()->id())
-                        <x-actions-form
-                            action="{{ route('users.destroy', $user) }}"
-                            method="DELETE"
-                            icon="bi-trash"
-                            label="Hapus"
-                            color="text-gray-700 hover:bg-red-50 hover:text-red-600"
-                            confirm="Yakin ingin menghapus user ini?"
-                        />
-                        @else
-                        <div class="px-3 py-2 text-sm text-gray-400">(Akun Anda)</div>
-                        @endif
+                        <x-actions-item href="{{ route('users.edit', $user) }}" icon="bi-pencil" label="Atur Akses" />
                     </x-actions>
                 </td>
             </tr>

@@ -31,13 +31,13 @@
 
                 <div class="mb-3">
                     <label class="block text-sm font-semibold text-sp-navy mb-1">Unit Kerja</label>
-                    <x-searchable-select name="unit_id" :options="collect($units)->map(fn($u) => ['value' => $u->id, 'label' => $u->nama_unit.' ('.$u->kode_unit.')'])" :selected="old('unit_id', $user->unit_id ?? '')" placeholder="â€” Tanpa unit â€”" />
+                    <x-searchable-select name="unit_id" :options="collect($units)->map(fn($u) => ['value' => $u->id, 'label' => $u->nama_unit.' ('.$u->kode_unit.')', 'search' => $u->nama_unit])" :selected="old('unit_id', $user->unit_id ?? '')" placeholder="Tanpa unit" />
                     @error('unit_id')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
                 </div>
 
                 <div class="mb-3">
                     <label class="block text-sm font-semibold text-sp-navy mb-1">Role (Akses Aplikasi)</label>
-                    <x-searchable-select name="role_id" :options="collect($roles ?? [])->map(fn($r) => ['value' => $r->id, 'label' => $r->display_name.' ('.$r->name.')'])" :selected="old('role_id', $currentRole ?? '')" placeholder="â€” Tanpa role â€”" />
+                    <x-searchable-select name="role_id" :options="collect($roles ?? [])->map(fn($r) => ['value' => $r->id, 'label' => $r->display_name.' ('.$r->name.')'])" :selected="old('role_id', $currentRole ?? '')" placeholder="Tanpa role" />
                     @error('role_id')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
                 </div>
 
