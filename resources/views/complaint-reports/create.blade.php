@@ -19,51 +19,72 @@
             </div>
         @endif
 
+        @php
+            $unitOptions = collect($units)->map(fn ($unit) => [
+                'value' => $unit->id,
+                'label' => $unit->nama_unit.($unit->kode_unit ? ' ('.$unit->kode_unit.')' : ''),
+                'search' => $unit->nama_unit,
+            ]);
+            $categoryOptions = $categories->map(fn ($category) => [
+                'value' => $category->id,
+                'label' => $category->name,
+            ]);
+        @endphp
+
         <form action="{{ route('complaint-reports.store') }}" method="POST" enctype="multipart/form-data" autocomplete="off">
             @csrf
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="mb-3 md:col-span-2">
-                    <label class="block text-sm font-semibold text-sp-navy mb-1">Unit <span class="text-red-500">*</span></label>
-                    <select name="unit_id" required autocomplete="off" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary @error('unit_id') border-red-400 @enderror">
-                        <option value="">-- Pilih unit --</option>
-                        @foreach($units as $unit)
-                            <option value="{{ $unit->id }}" @selected(old('unit_id') == $unit->id)>{{ $unit->nama_unit }} @if($unit->kode_unit) ({{ $unit->kode_unit }}) @endif</option>
-                        @endforeach
-                    </select>
-                    @error('unit_id')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
-                </div>
+                <x-searchable-select
+                    name="unit_id"
+                    label="Unit"
+                    :options="$unitOptions"
+                    :selected="old('unit_id', $defaultUnitId)"
+                    placeholder="-- Pilih unit --"
+                    :required="true"
+                    class="md:col-span-2"
+                />
             </div>
 
             @php
                 $oldItems = old('items', [['category_id' => '', 'keluhan' => '']]);
             @endphp
-            <div x-data="{ items: @js(array_values($oldItems)) }" class="space-y-3">
+            <div x-data="{
+                items: @js(array_values($oldItems)).map((item, index) => ({ ...item, _key: 'lama-' + index })),
+                addItem() {
+                    this.items.push({ category_id: '', keluhan: '', _key: 'baru-' + Date.now() + '-' + Math.random().toString(16).slice(2) });
+                },
+                removeItem(index) {
+                    this.items.splice(index, 1);
+                }
+            }" class="space-y-3">
                 <div class="flex items-center justify-between">
                     <div>
                         <label class="block text-sm font-semibold text-sp-navy">Keluhan & Kategori <span class="text-red-500">*</span></label>
                         <p class="text-xs text-gray-500">Bisa tambah lebih dari satu keluhan.</p>
                     </div>
-                    <button type="button" @click="items.push({category_id:'', keluhan:''})" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-sp-primary border border-sp-primary/30 rounded-md hover:bg-sp-primary/5">
+                    <button type="button" @click="addItem()" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-sp-primary border border-sp-primary/30 rounded-md hover:bg-sp-primary/5">
                         <i class="bi bi-plus-lg"></i> Tambah Keluhan
                     </button>
                 </div>
                 @error('items')<p class="text-xs text-red-500">{{ $message }}</p>@enderror
 
-                <template x-for="(item, index) in items" :key="index">
+                <template x-for="(item, index) in items" :key="item._key">
                     <div class="rounded-lg border border-gray-200 p-3 bg-gray-50/50">
                         <div class="flex items-center justify-between mb-2">
                             <div class="text-xs font-semibold text-gray-600">Keluhan #<span x-text="index + 1"></span></div>
-                            <button type="button" x-show="items.length > 1" @click="items.splice(index,1)" class="text-xs font-semibold text-red-600 hover:underline">Hapus</button>
+                            <button type="button" x-show="items.length > 1" @click="removeItem(index)" class="text-xs font-semibold text-red-600 hover:underline">Hapus</button>
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-gray-700 mb-1">Kategori <span class="text-red-500">*</span></label>
-                                <select :name="`items[${index}][category_id]`" x-model="item.category_id" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
-                                    <option value="">-- Pilih kategori --</option>
-                                    @foreach($categories as $cat)
-                                        <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                                    @endforeach
-                                </select>
+                                <x-searchable-select
+                                    name="items[{index}][category_id]"
+                                    :options="$categoryOptions"
+                                    model="item.category_id"
+                                    placeholder="-- Pilih kategori --"
+                                    required
+                                    class="mb-0"
+                                />
                             </div>
                             <div class="md:col-span-2">
                                 <label class="block text-xs font-semibold text-gray-700 mb-1">Keluhan <span class="text-red-500">*</span></label>
@@ -80,9 +101,9 @@
             <div class="mt-4 mb-3">
                 <label class="block text-sm font-semibold text-sp-navy mb-1">Lampiran (bisa lebih dari satu)</label>
                 <input type="file" name="attachments[]" multiple
-                       accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.xls,.xlsx"
+                       accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
                        class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white file:mr-3 file:rounded file:border-0 file:bg-sp-primary/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-sp-primary">
-                <p class="mt-1 text-xs text-gray-500">Format: jpg, jpeg, png, pdf, doc, docx, xls, xlsx. Maks 5MB per file.</p>
+                <p class="mt-1 text-xs text-gray-500">Format: jpg, jpeg, png, pdf. Maks 5MB per file.</p>
                 @error('attachments.*')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
             </div>
 

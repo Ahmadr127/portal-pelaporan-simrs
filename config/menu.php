@@ -46,6 +46,13 @@ return [
                 'permission' => 'manage_complaint_reports',
             ],
             [
+                'label' => 'Report Pelaporan',
+                'icon' => 'bi-file-earmark-bar-graph-fill',
+                'route' => 'report-complaints.index',
+                'route_pattern' => 'report-complaints.*',
+                'permission' => 'view_all_complaint_reports',
+            ],
+            [
                 'label' => 'Kategori Keluhan',
                 'icon' => 'bi-tags-fill',
                 'route' => 'complaint-categories.index',

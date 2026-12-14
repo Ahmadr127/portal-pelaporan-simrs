@@ -7,11 +7,16 @@
     'id' => null,
     'label' => null,
     'error' => null,
+    'model' => null,
 ])
 
 @php
-    $id = $id ?? $name;
-    $error = $error ?? ($name ? $errors->first($name) : null);
+    // Dukungan nama field dinamis di dalam x-for, contoh: items[{index}][category_id]
+    $dynamicName = str_contains($name, '{index}');
+    $alpineName = $dynamicName ? str_replace('{index}', '${index}', $name) : null;
+
+    $id = $id ?? ($dynamicName ? null : $name);
+    $error = $error ?? (! $dynamicName && $name ? $errors->first($name) : null);
 
     // Normalisasi opsi: menerima array/Collection berisi ['value' => ..., 'label' => ...]
     // maupun model/objek dengan atribut id/name.
@@ -28,7 +33,7 @@
 
 <div {{ $attributes->class($attributes->has('class') ? [] : ['mb-3']) }}>
     @if($label)
-        <label for="{{ $id }}" class="block text-sm font-semibold text-sp-navy mb-1">
+        <label @if($id) for="{{ $id }}" @endif class="block text-sm font-semibold text-sp-navy mb-1">
             {{ $label }}@if($required)<span class="text-red-500"> *</span>@endif
         </label>
     @endif
@@ -46,6 +51,12 @@
             return this.options.filter(o => String(o.search ?? o.label ?? '').toLowerCase().includes(q));
         },
         init() {
+            @if($model)
+                const modelValue = {{ $model }};
+                if (modelValue !== undefined && modelValue !== null) {
+                    this.value = String(modelValue);
+                }
+            @endif
             const found = this.options.find(o => String(o.value) === String(this.value));
             this.label = found ? found.label : '';
             this.$nextTick(() => {
@@ -58,6 +69,9 @@
         select(o) {
             this.value = o.value;
             this.label = o.label;
+            @if($model)
+                {{ $model }} = o.value;
+            @endif
             this.open = false;
             this.search = '';
             this.$nextTick(() => {
@@ -68,7 +82,13 @@
             });
         }
     }" class="relative" @click.outside="open = false">
-        <input type="hidden" name="{{ $name }}" id="{{ $id }}" :value="value"
+        <input type="hidden"
+               @if($dynamicName)
+                   x-bind:name="{{ '`'.$alpineName.'`' }}"
+               @else
+                   name="{{ $name }}" id="{{ $id }}"
+               @endif
+               :value="value"
                @if($required) required @endif
                x-ref="hidden"
                @change.stop>

@@ -39,24 +39,123 @@
         </div>
     </x-card>
 
-    <x-card title="Jumlah Pelaporan per Unit" subtitle="Top 10 unit berdasarkan jumlah pelaporan">
-        @if(count($unitChartLabels) > 0)
-            <x-chart
-                type="bar"
-                :labels="$unitChartLabels"
-                :datasets="[[ 
-                    'label' => 'Jumlah Pelaporan',
-                    'data' => $unitChartData,
-                    'backgroundColor' => 'rgba(0, 119, 116, 0.7)',
-                    'borderColor' => '#007774',
-                    'borderWidth' => 1,
-                ]]"
-                :height="280"
-            />
+    <div class="space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <div>
+                <h3 class="text-base font-bold text-sp-navy">Jumlah Pelaporan per Unit</h3>
+                <p class="text-xs text-gray-500 mt-0.5">
+                    @if($selectedUnitLabel)
+                        Tren 12 bulan pelaporan unit {{ $selectedUnitLabel }} pada tahun {{ $selectedYear }}.
+                    @else
+                        Tren 12 bulan pelaporan setiap unit pada tahun {{ $selectedYear }}.
+                    @endif
+                </p>
+            </div>
+            <form method="GET" class="flex flex-wrap items-center gap-2">
+                <label for="dashboard-unit" class="text-xs font-semibold text-gray-600">Unit</label>
+                <select id="dashboard-unit" name="unit_id" onchange="this.form.submit()"
+                        class="px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white max-w-[260px] focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+                    <option value="">Semua Unit</option>
+                    @if($selectedUnitId && !$units->contains(fn ($unit) => (int) $unit->id === $selectedUnitId))
+                        <option value="{{ $selectedUnitId }}" selected>{{ $selectedUnitLabel ?? 'Unit #'.$selectedUnitId }}</option>
+                    @endif
+                    @foreach($units as $unit)
+                        <option value="{{ $unit->id }}" @selected($selectedUnitId === (int) $unit->id)>
+                            {{ $unit->nama_unit }}{{ $unit->kode_unit ? ' ('.$unit->kode_unit.')' : '' }}
+                        </option>
+                    @endforeach
+                </select>
+                <label for="dashboard-year" class="text-xs font-semibold text-gray-600">Tahun</label>
+                <select id="dashboard-year" name="year" onchange="this.form.submit()"
+                        class="px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+                    @foreach($availableYears as $year)
+                        <option value="{{ $year }}" @selected($year === $selectedYear)>{{ $year }}</option>
+                    @endforeach
+                </select>
+                <noscript>
+                    <button type="submit" class="px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark">Terapkan</button>
+                </noscript>
+            </form>
+        </div>
+
+        @if($unitTrends->isNotEmpty())
+            <div class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
+                @foreach($unitTrends as $trend)
+                    <x-card>
+                        <div class="flex items-start justify-between gap-3 mb-2">
+                            <div class="min-w-0">
+                                <h5 class="font-bold text-sp-navy truncate" title="{{ $trend['unit'] }}">{{ $trend['unit'] }}</h5>
+                                <p class="text-[11px] text-gray-500 mt-0.5">Tren bulanan {{ $selectedYear }}</p>
+                            </div>
+                            <span class="inline-flex items-center gap-1 rounded-full bg-sp-primary/10 px-2.5 py-1 text-[11px] font-semibold text-sp-primary whitespace-nowrap">
+                                <i class="bi bi-clipboard2-pulse"></i> {{ number_format($trend['total'], 0, ',', '.') }} laporan
+                            </span>
+                        </div>
+                        <x-chart
+                            type="line"
+                            :labels="$monthLabels"
+                            :datasets="[[
+                                'label' => 'Jumlah Pelaporan',
+                                'data' => $trend['data'],
+                                'borderColor' => '#007774',
+                                'backgroundColor' => 'rgba(0, 119, 116, 0.08)',
+                                'pointBackgroundColor' => '#ffffff',
+                                'pointBorderColor' => '#007774',
+                                'pointBorderWidth' => 2,
+                                'pointRadius' => 4,
+                                'pointHoverRadius' => 6,
+                                'pointHitRadius' => 12,
+                                'borderWidth' => 2.5,
+                                'tension' => 0.35,
+                                'fill' => true,
+                            ]]"
+                            :options="[
+                                'interaction' => ['mode' => 'index', 'intersect' => false],
+                                'plugins' => [
+                                    'legend' => ['display' => false],
+                                    'tooltip' => ['displayColors' => false],
+                                ],
+                                'scales' => [
+                                    'x' => [
+                                        'grid' => ['display' => false],
+                                        'ticks' => [
+                                            'autoSkip' => true,
+                                            'autoSkipPadding' => 6,
+                                            'maxRotation' => 45,
+                                            'minRotation' => 45,
+                                            'font' => ['size' => 9],
+                                        ],
+                                    ],
+                                    'y' => [
+                                        'beginAtZero' => true,
+                                        'suggestedMax' => 1,
+                                        'ticks' => [
+                                            'precision' => 0,
+                                            'font' => ['size' => 9],
+                                        ],
+                                        'grid' => [
+                                            'color' => 'rgba(148, 163, 184, 0.18)',
+                                        ],
+                                        'border' => ['display' => false],
+                                    ],
+                                ],
+                            ]"
+                            :height="220"
+                        />
+                    </x-card>
+                @endforeach
+            </div>
         @else
-            <div class="text-sm text-gray-500 py-6 text-center">Belum ada data pelaporan.</div>
+            <x-card>
+                <div class="py-10 text-center">
+                    <i class="bi bi-graph-up text-3xl text-gray-300"></i>
+                    <p class="mt-2 text-sm text-gray-500">
+                        Belum ada data pelaporan @if($selectedUnitLabel) untuk {{ $selectedUnitLabel }} @endif pada tahun {{ $selectedYear }}.
+                    </p>
+                </div>
+            </x-card>
         @endif
-    </x-card>
+    </div>
 
     <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
         <x-card title="Recent Pelaporan per Unit per Bulan" subtitle="3 bulan terakhir">

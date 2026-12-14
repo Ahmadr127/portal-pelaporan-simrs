@@ -22,6 +22,22 @@ class ComplaintReportController extends Controller
             ->where('created_by', auth()->id())
             ->latest();
 
+        $this->applyFilters($query, $request);
+
+        return view('complaint-reports.index', $this->indexData($query, $request));
+    }
+
+    public function report(Request $request)
+    {
+        $query = ComplaintReport::with(['creator.role', 'category', 'items.category'])->latest();
+
+        $this->applyFilters($query, $request);
+
+        return view('complaint-reports.report', $this->indexData($query, $request));
+    }
+
+    private function applyFilters($query, Request $request): void
+    {
         if ($request->filled('search')) {
             $s = trim((string) $request->search);
             $query->where(function ($q) use ($s) {
@@ -31,6 +47,10 @@ class ComplaintReportController extends Controller
                     ->orWhereHas('items', function ($iq) use ($s) {
                         $iq->where('keluhan', 'ilike', "%{$s}%")
                             ->orWhere('kategori_keluhan', 'ilike', "%{$s}%");
+                    })
+                    ->orWhereHas('creator', function ($cq) use ($s) {
+                        $cq->where('name', 'ilike', "%{$s}%")
+                            ->orWhere('username', 'ilike', "%{$s}%");
                     });
             });
         }
@@ -49,7 +69,10 @@ class ComplaintReportController extends Controller
                 $query->whereRaw("to_char(created_at, 'YYYY-MM') = ?", [$month]);
             }
         }
+    }
 
+    private function indexData($query, Request $request): array
+    {
         $reports = $query->paginate(15)->withQueryString();
         $categories = ComplaintCategory::orderBy('name')->get();
 
@@ -60,12 +83,12 @@ class ComplaintReportController extends Controller
             $units = collect();
         }
 
-        return view('complaint-reports.index', [
+        return [
             'reports' => $reports,
             'categories' => $categories,
             'units' => $units,
             'filters' => $request->only(['search', 'category_id', 'unit_id', 'month']),
-        ]);
+        ];
     }
 
     public function create()
@@ -159,7 +182,7 @@ class ComplaintReportController extends Controller
             'items.*.category_id' => ['required', 'integer', Rule::exists('complaint_categories', 'id')->where('is_active', true)],
             'items.*.keluhan' => ['required', 'string', 'max:5000'],
             'attachments' => ['nullable', 'array'],
-            'attachments.*' => ['file', 'max:5120', 'mimes:jpg,jpeg,png,pdf,doc,docx,xls,xlsx'],
+            'attachments.*' => ['file', 'max:5120', 'mimes:jpg,jpeg,png,pdf'],
             'remove_attachments' => ['nullable', 'array'],
             'remove_attachments.*' => ['integer'],
         ], [
@@ -170,7 +193,7 @@ class ComplaintReportController extends Controller
             'items.*.category_id.exists' => 'Kategori keluhan tidak valid/aktif.',
             'items.*.keluhan.required' => 'Keluhan wajib diisi.',
             'attachments.*.max' => 'Ukuran lampiran maksimal 5MB.',
-            'attachments.*.mimes' => 'Format lampiran harus jpg/jpeg/png/pdf/doc/docx/xls/xlsx.',
+            'attachments.*.mimes' => 'Format lampiran harus jpg, jpeg, png, atau pdf.',
         ]);
     }
 
@@ -188,7 +211,25 @@ class ComplaintReportController extends Controller
             'categories' => ComplaintCategory::where('is_active', true)->orderBy('name')->get(),
             'units' => $units,
             'unitsError' => $unitsError,
+            'defaultUnitId' => $this->currentUserUnitId(),
         ];
+    }
+
+    private function currentUserUnitId(): ?int
+    {
+        $dbUserId = auth()->user()?->db_user_id;
+
+        if (! $dbUserId) {
+            return null;
+        }
+
+        try {
+            $profile = $this->dbUsers->find($dbUserId);
+
+            return $profile && $profile->unit_id !== null ? (int) $profile->unit_id : null;
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     private function resolveUnitName($unitId): ?string
