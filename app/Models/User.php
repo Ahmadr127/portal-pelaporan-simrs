@@ -72,12 +72,6 @@ class User extends Authenticatable
         return (bool) $this->role?->hasPermission($permission);
     }
 
-    /**
-     * Boleh melihat seluruh pengajuan approval lintas pengguna.
-     *
-     * Reviewer dan approver secara implisit melihat semua pengajuan
-     * karena mereka harus memutuskan pengajuan milik orang lain.
-     */
     public function canViewAllApprovals(): bool
     {
         return $this->hasPermission('view_all_approvals')
@@ -85,14 +79,10 @@ class User extends Authenticatable
             || $this->hasPermission('approve_approvals');
     }
 
-    /**
-     * Boleh membuka modul approval (daftar/detail).
-     *
-     * Dipakai untuk menyembunyikan tautan approval pada halaman keluhan
-     * agar pengguna tanpa akses approval tidak menabrak 403.
-     */
     public function canAccessApprovals(): bool
     {
-        return $this->hasPermission('manage_approvals') || $this->canViewAllApprovals();
+        return $this->hasPermission('manage_approvals')
+            || $this->canViewAllApprovals()
+            || $this->hasPermission('view_all_complaint_reports');
     }
 }

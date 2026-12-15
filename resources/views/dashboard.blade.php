@@ -6,7 +6,7 @@
 <div class="space-y-5">
     <x-card>
         <h2 class="text-2xl font-bold text-gray-900">Selamat Datang, {{ $user->name }}!</h2>
-        <p class="text-gray-500 mb-4">Ringkasan keputusan approval atas keluhan sampai Go Live</p>
+        <p class="text-gray-500 mb-4">Ringkasan pelaporan keluhan dan progres tindak lanjut</p>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             @if($user->hasPermission('manage_complaint_reports'))
@@ -19,22 +19,22 @@
                 </a>
             @endif
 
-            @if($user->hasPermission('manage_approvals'))
-                <a href="{{ route('approvals.index') }}" class="flex items-center p-3 bg-blue-500/5 hover:bg-blue-500/10 rounded-lg transition-colors group">
-                    <div class="w-9 h-9 bg-blue-500 rounded-lg flex items-center justify-center mr-3 text-white flex-shrink-0 shadow-sm"><i class="bi bi-clipboard-check"></i></div>
+            @if($user->hasPermission('manage_complaint_reports'))
+                <a href="{{ route('complaint-reports.index') }}" class="flex items-center p-3 bg-blue-500/5 hover:bg-blue-500/10 rounded-lg transition-colors group">
+                    <div class="w-9 h-9 bg-blue-500 rounded-lg flex items-center justify-center mr-3 text-white flex-shrink-0 shadow-sm"><i class="bi bi-person-lines-fill"></i></div>
                     <div>
-                        <div class="font-semibold text-sp-navy">Approval Saya</div>
-                        <div class="text-xs text-blue-500">Lihat keputusan & timeline</div>
+                        <div class="font-semibold text-sp-navy">Pelaporan Saya</div>
+                        <div class="text-xs text-blue-500">Keluhan & status persetujuan</div>
                     </div>
                 </a>
             @endif
 
-            @if($canSeeAll)
-                <a href="{{ route('approvals-all.index') }}" class="flex items-center p-3 bg-emerald-500/5 hover:bg-emerald-500/10 rounded-lg transition-colors group">
+            @if($user->hasPermission('view_all_complaint_reports'))
+                <a href="{{ route('report-complaints.index') }}" class="flex items-center p-3 bg-emerald-500/5 hover:bg-emerald-500/10 rounded-lg transition-colors group">
                     <div class="w-9 h-9 bg-emerald-500 rounded-lg flex items-center justify-center mr-3 text-white flex-shrink-0 shadow-sm"><i class="bi bi-people-fill"></i></div>
                     <div>
-                        <div class="font-semibold text-sp-navy">Semua Approval</div>
-                        <div class="text-xs text-emerald-600">Seluruh keluhan & keputusan</div>
+                        <div class="font-semibold text-sp-navy">Report Pelaporan</div>
+                        <div class="text-xs text-emerald-600">Seluruh keluhan & persetujuan</div>
                     </div>
                 </a>
             @endif

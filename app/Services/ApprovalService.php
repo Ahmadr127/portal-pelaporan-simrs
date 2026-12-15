@@ -14,8 +14,9 @@ use Illuminate\Validation\ValidationException;
  * Aturan transisi status approval.
  *
  * Approval adalah keputusan atas sebuah pelaporan keluhan. Alur utama:
- * draft -> submitted -> review -> approved -> implementation -> go_live
+ * draft -> submitted -> review -> approved -> implementation
  * Cabang: revision (dikembalikan) dan rejected (ditolak).
+ * Aksi Go Live dihapus sementara; status go_live hanya tersisa pada data lama.
  */
 class ApprovalService
 {
@@ -82,7 +83,6 @@ class ApprovalService
             Approval::STATUS_REVIEW => ['approve', 'revision', 'reject'],
             Approval::STATUS_REVISION => ['submit'],
             Approval::STATUS_APPROVED => ['implementation'],
-            Approval::STATUS_IMPLEMENTATION => ['go_live'],
             default => [],
         };
     }
@@ -99,7 +99,6 @@ class ApprovalService
             'reject' => Approval::STATUS_REJECTED,
             'revision' => Approval::STATUS_REVISION,
             'implementation' => Approval::STATUS_IMPLEMENTATION,
-            'go_live' => Approval::STATUS_GO_LIVE,
             default => throw ValidationException::withMessages(['action' => 'Aksi tidak dikenal.']),
         };
     }
@@ -117,10 +116,6 @@ class ApprovalService
 
         $target = $this->targetStatus($action);
 
-        if ($action === 'go_live') {
-            $this->assertReadyForGoLive($approval);
-        }
-
         return DB::transaction(function () use ($approval, $action, $target, $actor, $note) {
             $from = $approval->status;
             $attributes = ['status' => $target];
@@ -137,10 +132,6 @@ class ApprovalService
                 $attributes['approved_at'] = now();
             }
 
-            if ($action === 'go_live') {
-                $attributes['go_live_at'] = now();
-            }
-
             $approval->update($attributes);
 
             ApprovalHistory::create([
@@ -154,35 +145,6 @@ class ApprovalService
 
             return $approval->refresh();
         });
-    }
-
-    /**
-     * Go Live hanya boleh jika semua tahap selesai dan tahap Go Live tersedia.
-     */
-    public function assertReadyForGoLive(Approval $approval): void
-    {
-        $timelines = $approval->timelines()->get();
-
-        if ($timelines->isEmpty()) {
-            throw ValidationException::withMessages([
-                'action' => 'Timeline belum diisi, Go Live tidak dapat dilakukan.',
-            ]);
-        }
-
-        if (! $timelines->contains(fn (ApprovalTimeline $timeline) => $timeline->isGoLive())) {
-            throw ValidationException::withMessages([
-                'action' => 'Timeline wajib memiliki tahap Go Live sebagai tahap terakhir.',
-            ]);
-        }
-
-        $unfinished = $timelines->where('status', '!=', ApprovalTimeline::STATUS_DONE);
-
-        if ($unfinished->isNotEmpty()) {
-            throw ValidationException::withMessages([
-                'action' => 'Semua tahap timeline harus selesai sebelum Go Live. Tahap belum selesai: '
-                    .$unfinished->pluck('stage_name')->implode(', ').'.',
-            ]);
-        }
     }
 
     /**

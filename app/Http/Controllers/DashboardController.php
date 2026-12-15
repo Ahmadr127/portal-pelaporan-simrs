@@ -42,17 +42,17 @@ class DashboardController extends Controller
             ],
             [
                 'label' => 'Disetujui',
-                'value' => (clone $base)->whereIn('status', [Approval::STATUS_APPROVED, Approval::STATUS_IMPLEMENTATION])->count(),
+                'value' => (clone $base)->where('status', Approval::STATUS_APPROVED)->count(),
                 'icon' => 'bi-check2-circle',
                 'color' => 'bg-emerald-500',
-                'hint' => 'Siap implementasi',
+                'hint' => 'Menunggu implementasi',
             ],
             [
-                'label' => 'Sudah Go Live',
-                'value' => (clone $base)->where('status', Approval::STATUS_GO_LIVE)->count(),
-                'icon' => 'bi-flag-fill',
+                'label' => 'Implementasi',
+                'value' => (clone $base)->where('status', Approval::STATUS_IMPLEMENTATION)->count(),
+                'icon' => 'bi-gear-fill',
                 'color' => 'bg-indigo-500',
-                'hint' => 'Tahap akhir selesai',
+                'hint' => 'Sedang ditindaklanjuti',
             ],
         ];
 

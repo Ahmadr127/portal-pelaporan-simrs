@@ -13,7 +13,7 @@
             </a>
             @if($complaintReport->approval && auth()->user()->canAccessApprovals())
                 <a href="{{ route('approvals.show', $complaintReport->approval) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark">
-                    <i class="bi bi-check2-square"></i> Lihat Approval
+                    <i class="bi bi-check2-square"></i> Detail Persetujuan
                 </a>
             @endif
             <a href="{{ route('complaint-reports.edit', $complaintReport) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark">
@@ -48,7 +48,7 @@
                         <span class="text-[11px] text-gray-500">Target Go Live: <strong>{{ $ap->target_go_live->format('d/m/Y') }}</strong></span>
                     @endif
                     @if(auth()->user()->canAccessApprovals())
-                        <a href="{{ route('approvals.show', $ap) }}" class="ml-auto text-[11px] font-semibold text-sp-primary hover:underline">Detail approval &rarr;</a>
+                        <a href="{{ route('approvals.show', $ap) }}" class="ml-auto text-[11px] font-semibold text-sp-primary hover:underline">Detail persetujuan &rarr;</a>
                     @endif
                 </div>
             </div>

@@ -102,7 +102,7 @@ class ApprovalFromComplaintTest extends TestCase
         $this->assertSame(1, Approval::where('complaint_report_id', $report->id)->count());
     }
 
-    public function test_alur_keputusan_sampai_go_live(): void
+    public function test_alur_keputusan_sampai_implementasi(): void
     {
         $user = $this->userWith(['manage_complaint_reports', 'review_approvals', 'approve_approvals']);
         $category = $this->category();
@@ -135,16 +135,16 @@ class ApprovalFromComplaintTest extends TestCase
             ['stage_name' => 'Go Live', 'status' => ApprovalTimeline::STATUS_DONE, 'note_type' => 'fundamental'],
         ]);
 
-        $service->transition($approval, 'go_live', $user);
-        $approval->refresh();
-
-        $this->assertSame(Approval::STATUS_GO_LIVE, $approval->status);
-        $this->assertNotNull($approval->go_live_at);
-        $this->assertGreaterThanOrEqual(6, $approval->histories()->count());
+        // Aksi Go Live sudah dihapus: tidak ada transisi lanjutan dari implementasi.
+        $this->assertSame([], $service->allowedActions($approval->refresh()));
+        $this->assertSame(100, $approval->progressPercent());
+        $this->assertGreaterThanOrEqual(5, $approval->histories()->count());
     }
 
-    public function test_go_live_ditolak_tanpa_timeline_selesai(): void
+    public function test_aksi_dan_route_go_live_sudah_dihapus(): void
     {
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('approvals.go-live'));
+
         $user = $this->userWith(['manage_complaint_reports', 'approve_approvals']);
         $category = $this->category();
 
@@ -241,7 +241,7 @@ class ApprovalFromComplaintTest extends TestCase
         $this->assertNull(Approval::find($approvalId));
     }
 
-    public function test_pemilik_melihat_approval_sendiri_saja(): void
+    public function test_pemilik_melihat_pelaporan_sendiri_saja(): void
     {
         $category = $this->category();
         $owner = $this->userWith(['manage_complaint_reports', 'manage_approvals']);
@@ -255,12 +255,18 @@ class ApprovalFromComplaintTest extends TestCase
 
         $ownApproval = Approval::firstOrFail();
 
-        $this->actingAs($owner)->get(route('approvals.index'))->assertOk();
-        $this->actingAs($other)->get(route('approvals.index'))->assertOk();
+        $this->actingAs($owner)->get(route('complaint-reports.index'))
+            ->assertOk()
+            ->assertSee('Keluhan milik pemilik.');
+
+        $this->actingAs($other)->get(route('complaint-reports.index'))
+            ->assertOk()
+            ->assertDontSee('Keluhan milik pemilik.');
+
         $this->actingAs($other)->get(route('approvals.show', $ownApproval))->assertForbidden();
     }
 
-    public function test_reviewer_dan_approver_melihat_semua_approval(): void
+    public function test_reviewer_dan_approver_melihat_detail_persetujuan(): void
     {
         $category = $this->category();
         $owner = $this->userWith(['manage_complaint_reports']);
@@ -275,9 +281,158 @@ class ApprovalFromComplaintTest extends TestCase
 
         foreach (['review_approvals', 'approve_approvals', 'view_all_approvals'] as $permission) {
             $viewer = $this->userWith([$permission]);
-            $this->actingAs($viewer)->get(route('approvals-all.index'))->assertOk();
             $this->actingAs($viewer)->get(route('approvals.show', $approval))->assertOk();
         }
+    }
+
+    public function test_report_pelaporan_menampilkan_aksi_persetujuan_dan_detail(): void
+    {
+        $category = $this->category();
+        $owner = $this->userWith(['manage_complaint_reports']);
+
+        $this->actingAs($owner)->post(route('complaint-reports.store'), [
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Printer lantai dua macet.',
+        ]);
+
+        $approval = Approval::firstOrFail();
+        $approver = $this->userWith(['view_all_complaint_reports', 'approve_approvals']);
+
+        $this->actingAs($approver)->get(route('report-complaints.index'))
+            ->assertOk()
+            ->assertSee('Printer lantai dua macet.')
+            ->assertSee('Persetujuan')
+            ->assertSee('Detail');
+
+        $this->actingAs($approver)->get(route('approvals.edit', $approval))->assertOk();
+        $this->actingAs($approver)->get(route('approvals.show', $approval))->assertOk();
+    }
+
+    public function test_tipe_catatan_opsional(): void
+    {
+        $user = $this->userWith(['manage_complaint_reports', 'manage_approvals']);
+        $category = $this->category();
+
+        $this->actingAs($user)->post(route('complaint-reports.store'), [
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Jaringan lambat.',
+        ]);
+
+        $approval = Approval::firstOrFail();
+
+        $this->actingAs($user)->put(route('approvals.update', $approval), [
+            'priority' => 'medium',
+            'timelines' => [
+                [
+                    'id' => '',
+                    'stage_name' => 'Analisa',
+                    'planned_date' => '',
+                    'actual_date' => '',
+                    'status' => 'in_progress',
+                    'note_type' => '',
+                    'note' => 'Sedang dicek.',
+                ],
+                [
+                    'id' => '',
+                    'stage_name' => 'Go Live',
+                    'planned_date' => '',
+                    'actual_date' => '',
+                    'status' => 'pending',
+                    'note_type' => '',
+                    'note' => '',
+                ],
+            ],
+        ])->assertRedirect(route('approvals.show', $approval));
+
+        $this->assertSame(2, $approval->timelines()->count());
+        $this->assertDatabaseHas('approval_timelines', [
+            'approval_id' => $approval->id,
+            'stage_name' => 'Analisa',
+            'note_type' => 'fundamental',
+        ]);
+    }
+
+    public function test_edit_timeline_tidak_lagi_memuat_realisasi_dan_status_tahap(): void
+    {
+        $user = $this->userWith(['manage_complaint_reports', 'manage_approvals']);
+        $category = $this->category();
+
+        $this->actingAs($user)->post(route('complaint-reports.store'), [
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Aplikasi farmasi lambat.',
+        ]);
+
+        $approval = Approval::firstOrFail();
+        app(ApprovalService::class)->syncTimelines($approval, [
+            ['stage_name' => 'Analisa', 'status' => 'in_progress', 'planned_date' => now()->addDays(3)->toDateString()],
+            ['stage_name' => 'Go Live', 'status' => 'pending', 'planned_date' => now()->addMonth()->toDateString()],
+        ]);
+
+        $this->actingAs($user)->get(route('approvals.edit', $approval))
+            ->assertOk()
+            ->assertSee('Rencana Tanggal')
+            ->assertSee('Tipe Catatan')
+            ->assertDontSee('Realisasi Tanggal')
+            ->assertDontSee('Status Tahap');
+    }
+
+    public function test_status_tahap_diperbarui_dari_halaman_detail(): void
+    {
+        $owner = $this->userWith(['manage_complaint_reports', 'manage_approvals']);
+        $category = $this->category();
+
+        $this->actingAs($owner)->post(route('complaint-reports.store'), [
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Server ruang rekam medis lambat.',
+        ]);
+
+        $approval = Approval::firstOrFail();
+        $timeline = $approval->timelines()->create([
+            'stage_name' => 'Analisa',
+            'sequence' => 1,
+            'status' => ApprovalTimeline::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($owner)->get(route('approvals.show', $approval))
+            ->assertOk()
+            ->assertSee('Status Tahap')
+            ->assertSee('Tindak Lanjut');
+
+        $this->actingAs($owner)
+            ->post(route('approvals.timelines.status', [$approval, $timeline]), ['status' => ApprovalTimeline::STATUS_DONE])
+            ->assertRedirect(route('approvals.show', $approval));
+
+        $this->assertSame(ApprovalTimeline::STATUS_DONE, $timeline->refresh()->status);
+    }
+
+    public function test_status_tahap_tidak_bisa_diubah_pengguna_lain(): void
+    {
+        $owner = $this->userWith(['manage_complaint_reports', 'manage_approvals']);
+        $other = $this->userWith(['manage_approvals']);
+        $category = $this->category();
+
+        $this->actingAs($owner)->post(route('complaint-reports.store'), [
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Jaringan ruang tunggu putus.',
+        ]);
+
+        $approval = Approval::firstOrFail();
+        $timeline = $approval->timelines()->create([
+            'stage_name' => 'Analisa',
+            'sequence' => 1,
+            'status' => ApprovalTimeline::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($other)
+            ->post(route('approvals.timelines.status', [$approval, $timeline]), ['status' => ApprovalTimeline::STATUS_DONE])
+            ->assertForbidden();
+
+        $this->assertSame(ApprovalTimeline::STATUS_PENDING, $timeline->refresh()->status);
     }
 
     public function test_tanpa_permission_approval_ditolak(): void
@@ -294,8 +449,7 @@ class ApprovalFromComplaintTest extends TestCase
         $approval = Approval::firstOrFail();
         $outsider = $this->userWith([]);
 
-        $this->actingAs($outsider)->get(route('approvals.index'))->assertForbidden();
-        $this->actingAs($outsider)->get(route('approvals-all.index'))->assertForbidden();
         $this->actingAs($outsider)->get(route('approvals.show', $approval))->assertForbidden();
+        $this->actingAs($outsider)->get(route('report-complaints.index'))->assertForbidden();
     }
 }

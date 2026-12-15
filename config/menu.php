@@ -36,25 +36,6 @@ return [
         ],
     ],
     [
-        'title' => 'Approval',
-        'menus' => [
-            [
-                'label' => 'Approval Saya',
-                'icon' => 'bi-check2-square',
-                'route' => 'approvals.index',
-                'route_pattern' => 'approvals.*',
-                'permission' => 'manage_approvals',
-            ],
-            [
-                'label' => 'Semua Approval',
-                'icon' => 'bi-clipboard-check',
-                'route' => 'approvals-all.index',
-                'route_pattern' => 'approvals-all.*',
-                'permissions' => ['view_all_approvals', 'review_approvals', 'approve_approvals'],
-            ],
-        ],
-    ],
-    [
         'title' => 'Pelaporan',
         'menus' => [
             [

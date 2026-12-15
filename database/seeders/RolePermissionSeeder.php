@@ -40,7 +40,7 @@ class RolePermissionSeeder extends Seeder
 
         $adminRole->permissions()->syncWithoutDetaching(Permission::all());
         $userRole->permissions()->syncWithoutDetaching(
-            Permission::whereIn('name', ['view_dashboard', 'manage_approvals'])->get()
+            Permission::whereIn('name', ['view_dashboard', 'manage_complaint_reports', 'manage_approvals'])->get()
         );
     }
 }
