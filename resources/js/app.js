@@ -4,6 +4,23 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('ganttChart', () => ({
         tooltip: { open: false, x: 0, y: 0, data: {} },
 
+        /**
+         * Geser area timeline horizontal sehingga kolom tanggal target terlihat.
+         * Dipakai saat baris tahap/pelaporan di panel kiri diklik.
+         */
+        scrollToDate(left) {
+            const scroller = this.$root?.querySelector('[data-gantt-scroller]')
+                ?? document.querySelector('[data-gantt-scroller]');
+            if (!scroller) return;
+
+            const panelWidth = scroller.querySelector('[data-gantt-left-panel]')?.offsetWidth ?? 0;
+            const visibleWidth = Math.max(0, scroller.clientWidth - panelWidth);
+            const target = Math.max(0, left - panelWidth - Math.max(0, visibleWidth / 2));
+
+            const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
+            scroller.scrollTo({ left: target, behavior: reduceMotion ? 'auto' : 'smooth' });
+        },
+
         showTooltip(event, data) {
             const width = 288;
             const height = 220;

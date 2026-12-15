@@ -615,6 +615,97 @@ class DashboardGanttTest extends TestCase
         $this->assertStringContainsString('Belum dijadwalkan', $leftText);
     }
 
+    public function test_panel_kiri_tanpa_legenda_dan_ringkasan_jumlah(): void
+    {
+        $user = $this->userWith(['manage_complaint_reports', 'view_all_approvals']);
+
+        $this->reportWithApproval($user, 'Keluhan tanpa legenda.', [
+            'target_go_live' => '2026-07-25',
+        ], [
+            [
+                'stage_name' => 'Analisa',
+                'planned_date' => '2026-07-10',
+                'status' => ApprovalTimeline::STATUS_DONE,
+            ],
+        ]);
+
+        $response = $this->actingAs($user)
+            ->get(route('dashboard', ['year' => 2026, 'gantt_zoom' => 'month', 'gantt_date' => '2026-07-15']))
+            ->assertOk();
+
+        $html = $response->getContent();
+
+        // Ambil header panel kiri saja.
+        $this->assertSame(
+            1,
+            preg_match('/data-gantt-left-panel[^>]*>(.*?)<\/div>/s', $html, $panel),
+            'Header panel kiri harus ditemukan.'
+        );
+
+        $panelHtml = $panel[1];
+
+        // Legenda status dan ringkasan jumlah tidak lagi tampil di panel kiri.
+        foreach (['Selesai', 'Berjalan', 'Menunggu', 'Terhambat', 'Target Go Live'] as $label) {
+            $this->assertStringNotContainsString($label, $panelHtml);
+        }
+        $this->assertStringNotContainsString('pelaporan ·', $panelHtml);
+        $this->assertStringNotContainsString('tahap', $panelHtml);
+
+        // Judul kolom tetap ada.
+        $this->assertStringContainsString('Pelaporan / Tahap', $panelHtml);
+    }
+
+    public function test_klik_baris_panel_kiri_menggeser_timeline_ke_tanggal(): void
+    {
+        $user = $this->userWith(['manage_complaint_reports', 'view_all_approvals']);
+
+        $this->reportWithApproval($user, 'Keluhan klik geser tanggal.', [
+            'target_go_live' => '2026-07-25',
+        ], [
+            [
+                'stage_name' => 'Analisa',
+                'planned_start_date' => '2026-07-10',
+                'planned_end_date' => '2026-07-14',
+                'status' => ApprovalTimeline::STATUS_DONE,
+            ],
+            [
+                'stage_name' => 'Uji Coba',
+                'planned_date' => '2026-07-18',
+                'status' => ApprovalTimeline::STATUS_IN_PROGRESS,
+            ],
+            [
+                'stage_name' => 'Go Live',
+                'status' => ApprovalTimeline::STATUS_PENDING,
+            ],
+        ]);
+
+        $response = $this->actingAs($user)
+            ->get(route('dashboard', ['year' => 2026, 'gantt_zoom' => 'month', 'gantt_date' => '2026-07-15']))
+            ->assertOk();
+
+        $html = $response->getContent();
+
+        // Area scroll timeline dan penanda panel kiri tersedia untuk perhitungan offset.
+        $this->assertStringContainsString('data-gantt-scroller', $html);
+        $this->assertStringContainsString('data-gantt-left-panel', $html);
+
+        // Baris tahap Analisa (10/07 => index 9 => 396px) dan Uji Coba (18/07 => index 17 => 748px).
+        $this->assertStringContainsString('scrollToDate(396)', $html);
+        $this->assertStringContainsString('scrollToDate(748)', $html);
+
+        // Baris pelaporan memakai target Go Live (25/07 => index 24 => 1056px).
+        $this->assertStringContainsString('scrollToDate(1056)', $html);
+
+        // Tahap tanpa tanggal tetap dapat diklik dan diarahkan ke tanggal pelaporannya.
+        $this->assertSame(2, substr_count($html, 'scrollToDate(1056)'));
+
+        // Baris yang dapat diklik ditandai kursor pointer.
+        $this->assertStringContainsString('cursor-pointer', $html);
+
+        // Tombol buka/tutup tahap tidak ikut memicu scroll.
+        $this->assertStringContainsString('@click.stop="open = !open"', $html);
+    }
+
     public function test_pengguna_tanpa_view_all_hanya_melihat_pelaporannya(): void
     {
         $owner = $this->userWith(['manage_complaint_reports']);

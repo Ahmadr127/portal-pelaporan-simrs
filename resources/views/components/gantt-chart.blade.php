@@ -6,7 +6,6 @@
 ])
 
 @php
-    $totalStages = array_sum(array_column($rows, 'stage_count'));
     $todayLeft = $period['today_index'] !== null
         ? (($period['today_index'] + 0.5) * $period['cell_width'])
         : null;
@@ -61,6 +60,25 @@
         'blocked' => 'text-red-700',
         'pending' => 'text-gray-700',
     ];
+
+    // Offset horizontal untuk menggulir timeline ke kolom tanggal tertentu.
+    $scrollOffset = fn (?int $index) => $index === null ? null : $index * $period['cell_width'];
+
+    // Indeks tahap berjadwal pertama pada sebuah pelaporan (untuk fallback klik).
+    $firstDatedStageIndex = function (array $stages): ?int {
+        foreach ($stages as $stage) {
+            if (! $stage['schedule']['visible']) {
+                continue;
+            }
+
+            $index = $stage['schedule']['start_index'] ?? $stage['schedule']['marker_index'];
+            if ($index !== null) {
+                return $index;
+            }
+        }
+
+        return null;
+    };
 @endphp
 
 <div x-data="ganttChart()" class="relative">
@@ -116,22 +134,12 @@
         </div>
     </div>
 
-    <div class="relative max-h-[70vh] overflow-auto">
+    <div class="relative max-h-[70vh] overflow-auto" data-gantt-scroller x-ref="ganttScroller">
         <div class="min-w-max">
             {{-- Header kalender. Satu grid dan satu lebar kolom untuk header dan seluruh bar. --}}
             <div class="sticky top-0 z-30 flex border-b border-gray-200 bg-white">
-                <div class="sticky left-0 z-40 flex w-[26rem] shrink-0 flex-col justify-center gap-1 border-r border-gray-200 bg-white px-4 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
-                    <div class="flex items-baseline justify-between gap-2">
-                        <span class="text-[11px] font-bold uppercase tracking-wide text-gray-500">Pelaporan / Tahap</span>
-                        <span class="text-[10px] text-gray-400">{{ count($rows) }} pelaporan · {{ $totalStages }} tahap</span>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[9px] text-gray-500">
-                        <span class="inline-flex items-center gap-1"><span class="inline-block h-3 w-3 rounded-sm border-2 border-emerald-500 bg-emerald-500/30"></span> Selesai</span>
-                        <span class="inline-flex items-center gap-1"><span class="inline-block h-3 w-3 rounded-sm border-2 border-blue-500 bg-blue-500/30"></span> Berjalan</span>
-                        <span class="inline-flex items-center gap-1"><span class="inline-block h-3 w-3 rounded-sm border-2 border-gray-500 bg-gray-400/35"></span> Menunggu</span>
-                        <span class="inline-flex items-center gap-1"><span class="inline-block h-3 w-3 rounded-sm border-2 border-red-500 bg-red-500/30"></span> Terhambat</span>
-                        <span class="inline-flex items-center gap-1"><span class="inline-block h-3 w-3 rounded-sm border-2 border-dashed border-sp-primary bg-sp-primary/15"></span> Target Go Live</span>
-                    </div>
+                <div class="sticky left-0 z-40 flex w-[26rem] shrink-0 flex-col justify-center border-r border-gray-200 bg-white px-4 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]" data-gantt-left-panel>
+                    <span class="text-[11px] font-bold uppercase tracking-wide text-gray-500">Pelaporan / Tahap</span>
                 </div>
 
                 <div class="shrink-0 self-center bg-white" style="width: {{ $period['width'] }}px;">
@@ -164,14 +172,21 @@
             </div>
 
             @forelse($rows as $row)
+                @php
+                    $rowScrollLeft = $scrollOffset($row['target_index'] ?? $firstDatedStageIndex($row['stages']));
+                @endphp
                 <div x-data="{ open: true }" class="gantt-group">
                     {{-- Baris utama pelaporan. --}}
                     <div class="flex border-b border-gray-100 bg-white hover:bg-gray-50/60">
-                        <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-white px-3 py-2.5 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
+                        <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-white px-3 py-2.5 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] {{ $rowScrollLeft !== null ? 'cursor-pointer' : '' }}"
+                             @if($rowScrollLeft !== null)
+                                 @click="scrollToDate({{ $rowScrollLeft }})"
+                                 title="Klik untuk melihat tanggal di timeline"
+                             @endif>
                             <div class="flex items-start gap-2">
                                 @if($row['stage_count'] > 0)
                                     <button type="button"
-                                            @click="open = !open"
+                                            @click.stop="open = !open"
                                             :aria-expanded="open.toString()"
                                             class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-gray-200 bg-white text-gray-500 transition-colors hover:border-sp-primary hover:text-sp-primary"
                                             title="Buka/tutup tahapan">
@@ -187,6 +202,7 @@
                                     <div class="flex items-center gap-1.5">
                                         @if($row['detail_url'])
                                             <a href="{{ $row['detail_url'] }}"
+                                               @click.stop
                                                class="truncate text-[13px] font-bold leading-snug text-sp-navy hover:text-sp-primary hover:underline"
                                                title="{{ $row['title'] }}">
                                                 {{ $row['title'] }}
@@ -267,8 +283,21 @@
                     @if($row['stage_count'] > 0)
                         <div x-show="open">
                             @foreach($row['stages'] as $stage)
+                                @php
+                                    $stageScrollIndex = $stage['schedule']['visible']
+                                        ? ($stage['schedule']['start_index'] ?? $stage['schedule']['marker_index'])
+                                        : null;
+                                    // Tahap tanpa tanggal: tetap arahkan ke tanggal pelaporannya.
+                                    $stageScrollLeft = $scrollOffset(
+                                        $stageScrollIndex ?? $row['target_index'] ?? $firstDatedStageIndex($row['stages'])
+                                    );
+                                @endphp
                                 <div class="flex border-b border-gray-100 bg-gray-50/40 hover:bg-gray-50">
-                                    <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
+                                    <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] {{ $stageScrollLeft !== null ? 'cursor-pointer' : '' }}"
+                                         @if($stageScrollLeft !== null)
+                                             @click="scrollToDate({{ $stageScrollLeft }})"
+                                             title="Klik untuk melihat tanggal tahap di timeline"
+                                         @endif>
                                         <div class="flex items-center gap-2 pl-7">
                                             <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-[9px] font-bold text-gray-500">
                                                 {{ $stage['sequence'] }}
