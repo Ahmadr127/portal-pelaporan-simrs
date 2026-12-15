@@ -707,6 +707,44 @@ class ApprovalFromComplaintTest extends TestCase
             ->get(route('complaint-reports.show', $report))
             ->assertOk()
             ->assertSee('Pelaporan lama tanpa approval.')
-            ->assertDontSee('Timeline Tindak Lanjut');
+            // Kartu timeline tetap ada, dengan pesan kosong karena belum ada approval.
+            ->assertSee('Timeline Tindak Lanjut')
+            ->assertSee('Belum ada timeline.');
+    }
+
+    public function test_detail_pelaporan_menampilkan_timeline_tindak_lanjut(): void
+    {
+        $owner = $this->userWith(['manage_complaint_reports']);
+        // Pengguna dengan izin pelaporan tetapi bukan pemilik: halaman detail
+        // pelaporan dirender apa adanya (tidak diarahkan ke detail approval).
+        $viewer = $this->userWith(['manage_complaint_reports']);
+        $category = $this->category();
+
+        $this->actingAs($owner)->post(route('complaint-reports.store'), [
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Server ruang rekam medis lambat.',
+        ]);
+
+        $report = ComplaintReport::firstOrFail();
+        $approval = Approval::firstOrFail();
+
+        $approval->timelines()->create([
+            'stage_name' => 'Analisa awal',
+            'sequence' => 1,
+            'status' => ApprovalTimeline::STATUS_IN_PROGRESS,
+            'note_type' => 'fundamental',
+            'note' => 'Pengecekan beban server.',
+            'planned_date' => '2026-07-10',
+        ]);
+
+        $this->actingAs($viewer)
+            ->get(route('complaint-reports.show', $report))
+            ->assertOk()
+            ->assertSee('Timeline Tindak Lanjut')
+            ->assertSee('Analisa awal')
+            ->assertSee('Pengecekan beban server.')
+            // Read-only: form ubah status tahap tidak ditampilkan di halaman ini.
+            ->assertDontSee('Status Tahap');
     }
 }

@@ -281,9 +281,10 @@ class DashboardGanttTest extends TestCase
         $this->assertSame(Approval::STATUS_IMPLEMENTATION, $report->approval->refresh()->status);
     }
 
-    public function test_filter_unit_status_tahun_dan_reset_anchor(): void
+    public function test_filter_unit_pencarian_tahun_dan_reset_anchor(): void
     {
         $user = $this->userWith(['manage_complaint_reports', 'view_all_approvals']);
+        $other = $this->userWith(['manage_complaint_reports']);
 
         $this->reportWithApproval($user, 'Keluhan tahun 2026.', [
             'status' => Approval::STATUS_IMPLEMENTATION,
@@ -292,7 +293,7 @@ class DashboardGanttTest extends TestCase
             ['stage_name' => 'Analisa', 'planned_date' => '2026-07-10'],
         ]);
 
-        $this->reportWithApproval($user, 'Keluhan status review.', [
+        $this->reportWithApproval($other, 'Keluhan status review.', [
             'status' => Approval::STATUS_REVIEW,
             'unit_id' => 99,
             'unit_name' => 'Unit Lain',
@@ -304,12 +305,39 @@ class DashboardGanttTest extends TestCase
             'target_go_live' => '2025-05-05',
         ]);
 
-        // Filter status.
+        // Filter status sudah dihapus, diganti input pencarian.
         $this->actingAs($user)
-            ->get(route('dashboard', ['year' => 2026, 'status' => Approval::STATUS_REVIEW]))
+            ->get(route('dashboard', ['year' => 2026]))
+            ->assertOk()
+            ->assertDontSee('name="status"', false)
+            ->assertSee('name="q"', false);
+
+        // Pencarian berdasarkan teks keluhan.
+        $this->actingAs($user)
+            ->get(route('dashboard', ['year' => 2026, 'q' => 'review']))
             ->assertOk()
             ->assertSee('Keluhan status review.')
             ->assertDontSee('Keluhan tahun 2026.');
+
+        // Pencarian berdasarkan nama unit.
+        $this->actingAs($user)
+            ->get(route('dashboard', ['year' => 2026, 'q' => 'Unit Lain']))
+            ->assertOk()
+            ->assertSee('Keluhan status review.')
+            ->assertDontSee('Keluhan tahun 2026.');
+
+        // Pencarian berdasarkan nama pembuat.
+        $this->actingAs($user)
+            ->get(route('dashboard', ['year' => 2026, 'q' => $other->name]))
+            ->assertOk()
+            ->assertSee('Keluhan status review.')
+            ->assertDontSee('Keluhan tahun 2026.');
+
+        // Pencarian tanpa hasil menampilkan keadaan kosong.
+        $this->actingAs($user)
+            ->get(route('dashboard', ['year' => 2026, 'q' => 'tidak-ada-yang-cocok']))
+            ->assertOk()
+            ->assertSee('Belum ada pelaporan.');
 
         // Filter unit.
         $this->actingAs($user)
@@ -345,7 +373,7 @@ class DashboardGanttTest extends TestCase
             ->get(route('dashboard', [
                 'year' => 2026,
                 'unit_id' => 23,
-                'status' => Approval::STATUS_IMPLEMENTATION,
+                'q' => 'server',
                 'gantt_zoom' => 'month',
                 'gantt_date' => '2026-07-15',
             ]))
@@ -354,7 +382,7 @@ class DashboardGanttTest extends TestCase
         $navigation = $response->viewData('ganttNavigation');
 
         $this->assertStringContainsString('unit_id=23', $navigation['next']);
-        $this->assertStringContainsString('status=implementation', $navigation['next']);
+        $this->assertStringContainsString('q=server', $navigation['next']);
         $this->assertStringContainsString('gantt_date=2026-08-01', $navigation['next']);
         $this->assertStringContainsString('year=2026', $navigation['next']);
         $this->assertStringContainsString('gantt_date=2026-06-01', $navigation['prev']);

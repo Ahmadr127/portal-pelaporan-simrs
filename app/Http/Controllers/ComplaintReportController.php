@@ -270,7 +270,14 @@ class ComplaintReportController extends Controller
 
     public function show(ComplaintReport $complaintReport)
     {
-        $complaintReport->load(['creator.role', 'category', 'items.category', 'attachments', 'approval']);
+        $complaintReport->load([
+            'creator.role',
+            'category',
+            'items.category',
+            'attachments',
+            'approval.requester',
+            'approval.timelines',
+        ]);
 
         // Detail pelaporan dan detail persetujuan digabung menjadi satu halaman.
         if ($this->canOpenApprovalDetail($complaintReport)) {

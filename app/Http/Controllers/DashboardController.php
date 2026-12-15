@@ -73,15 +73,22 @@ class DashboardController extends Controller
             $selectedUnitId = null;
         }
 
-        $selectedStatus = $request->filled('status') && in_array($request->query('status'), Approval::STATUSES, true)
-            ? (string) $request->query('status')
-            : null;
+        $search = trim((string) $request->query('q', ''));
+        $search = $search === '' ? null : Str::limit($search, 100, '');
 
-        $applyScope = function ($query) use ($canSeeAll, $user, $selectedUnitId, $selectedStatus) {
+        // Pola LIKE untuk pencarian teks bebas (case-insensitive di PostgreSQL).
+        $like = $search !== null ? '%'.$search.'%' : null;
+
+        $applyScope = function ($query) use ($canSeeAll, $user, $selectedUnitId, $like) {
             return $query
                 ->when(! $canSeeAll, fn ($q) => $q->where('requester_id', $user->id))
                 ->when($selectedUnitId, fn ($q) => $q->where('unit_id', $selectedUnitId))
-                ->when($selectedStatus, fn ($q) => $q->where('status', $selectedStatus));
+                ->when($like, fn ($q) => $q->where(function ($q) use ($like) {
+                    $q->whereLike('title', $like)
+                        ->orWhereLike('unit_name', $like)
+                        ->orWhereHas('requester', fn ($q) => $q->whereLike('name', $like))
+                        ->orWhereHas('complaintReport', fn ($q) => $q->whereLike('keluhan', $like));
+                }));
         };
 
         $availableYears = $applyScope(Approval::query())
@@ -125,10 +132,17 @@ class DashboardController extends Controller
                     ->orWhereHas('approval', fn ($query) => $query->where('requester_id', $user->id));
             }))
             ->when($selectedUnitId, fn ($query) => $query->where('unit_id', $selectedUnitId))
-            ->when($selectedStatus, fn ($query) => $query->whereHas(
-                'approval',
-                fn ($query) => $query->where('status', $selectedStatus)
-            ))
+            ->when($like, fn ($query) => $query->where(function ($query) use ($like) {
+                // Pencarian mencakup keluhan, nama pelapor, dan unit pelaporan.
+                $query->whereLike('keluhan', $like)
+                    ->orWhereLike('unit_name', $like)
+                    ->orWhereHas('creator', fn ($query) => $query->whereLike('name', $like))
+                    ->orWhereHas('items', fn ($query) => $query->whereLike('keluhan', $like))
+                    ->orWhereHas('approval', fn ($query) => $query
+                        ->whereLike('title', $like)
+                        ->orWhereLike('unit_name', $like)
+                        ->orWhereHas('requester', fn ($query) => $query->whereLike('name', $like)));
+            }))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get()
@@ -179,7 +193,7 @@ class DashboardController extends Controller
             'units',
             'selectedUnitId',
             'selectedUnitLabel',
-            'selectedStatus',
+            'search',
             'activeApprovals',
             'upcomingTimelines',
             'overdueCount',
@@ -319,7 +333,7 @@ class DashboardController extends Controller
 
     private function buildGanttNavigation(Request $request, array $period, string $zoom): array
     {
-        $base = $request->only(['unit_id', 'status']);
+        $base = $request->only(['unit_id', 'q']);
         $base = array_filter($base, fn ($value) => $value !== null && $value !== '');
 
         $url = function (string $targetZoom, Carbon $date) use ($base): string {

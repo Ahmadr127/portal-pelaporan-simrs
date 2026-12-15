@@ -31,5 +31,20 @@
 
         @include('complaint-reports.partials.report-content', ['complaintReport' => $complaintReport])
     </x-card>
+
+    <x-card padding="false">
+        <x-slot name="title">Timeline Tindak Lanjut</x-slot>
+        <x-slot name="subtitle">Tahapan penanganan keluhan beserta catatan dan progresnya.</x-slot>
+
+        @if($complaintReport->approval)
+            {{-- Halaman detail pelaporan hanya menampilkan timeline (read-only). --}}
+            @include('complaint-reports.partials.approval-timeline', [
+                'approval' => $complaintReport->approval,
+                'canManage' => false,
+            ])
+        @else
+            <div class="p-6 text-center text-sm text-gray-500">Belum ada timeline.</div>
+        @endif
+    </x-card>
 </div>
 @endsection

@@ -73,6 +73,25 @@
             <form method="GET" class="flex flex-wrap items-center gap-2">
                 <input type="hidden" name="gantt_zoom" value="{{ $ganttZoom }}">
                 <input type="hidden" name="gantt_date" value="{{ $ganttPeriod['anchor']->toDateString() }}">
+                <label for="dashboard-search" class="text-xs font-semibold text-gray-600">Cari</label>
+                <div class="relative">
+                    <i class="bi bi-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-gray-400"></i>
+                    <input id="dashboard-search" type="search" name="q" value="{{ $search }}"
+                           placeholder="Keluhan, unit, pembuat…"
+                           class="w-52 pl-7 pr-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+                </div>
+                <button type="submit"
+                        class="inline-flex h-[34px] w-9 items-center justify-center text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark"
+                        title="Cari">
+                    <i class="bi bi-search text-[12px]"></i>
+                </button>
+                @if($search)
+                    <a href="{{ route('dashboard', array_filter(['year' => $selectedYear, 'unit_id' => $selectedUnitId, 'gantt_zoom' => $ganttZoom, 'gantt_date' => $ganttPeriod['anchor']->toDateString()])) }}"
+                       class="text-xs font-semibold text-gray-500 hover:text-sp-primary"
+                       title="Hapus pencarian">
+                        Reset
+                    </a>
+                @endif
                 <label for="dashboard-unit" class="text-xs font-semibold text-gray-600">Unit</label>
                 <select id="dashboard-unit" name="unit_id" onchange="this.form.submit()"
                         class="px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white max-w-[220px] focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
@@ -84,14 +103,6 @@
                         <option value="{{ $unit->id }}" @selected($selectedUnitId === (int) $unit->id)>
                             {{ $unit->nama_unit }}{{ $unit->kode_unit ? ' ('.$unit->kode_unit.')' : '' }}
                         </option>
-                    @endforeach
-                </select>
-                <label for="dashboard-status" class="text-xs font-semibold text-gray-600">Status</label>
-                <select id="dashboard-status" name="status" onchange="this.form.submit()"
-                        class="px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
-                    <option value="">Semua Status</option>
-                    @foreach(\App\Models\Approval::STATUS_LABELS as $value => $label)
-                        <option value="{{ $value }}" @selected($selectedStatus === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
                 <label for="dashboard-year" class="text-xs font-semibold text-gray-600">Tahun</label>
