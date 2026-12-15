@@ -199,20 +199,19 @@
                                 @endif
 
                                 <div class="min-w-0 flex-1">
-                                    <div class="flex items-center gap-1.5">
-                                        @if($row['detail_url'])
-                                            <a href="{{ $row['detail_url'] }}"
-                                               @click.stop
-                                               class="truncate text-[13px] font-bold leading-snug text-sp-navy hover:text-sp-primary hover:underline"
-                                               title="{{ $row['title'] }}">
-                                                {{ $row['title'] }}
-                                            </a>
-                                        @else
-                                            <span class="truncate text-[13px] font-bold leading-snug text-sp-navy" title="{{ $row['title'] }}">
-                                                {{ $row['title'] }}
-                                            </span>
-                                        @endif
-                                    </div>
+                                    {{-- Judul keluhan maksimal dua baris agar tidak memanjang ke samping. --}}
+                                    @if($row['detail_url'])
+                                        <a href="{{ $row['detail_url'] }}"
+                                           @click.stop
+                                           class="line-clamp-2 text-[13px] font-bold leading-snug text-sp-navy hover:text-sp-primary hover:underline"
+                                           title="{{ $row['title'] }}">
+                                            {{ $row['title'] }}
+                                        </a>
+                                    @else
+                                        <span class="line-clamp-2 text-[13px] font-bold leading-snug text-sp-navy" title="{{ $row['title'] }}">
+                                            {{ $row['title'] }}
+                                        </span>
+                                    @endif
 
                                     {{-- Pembuat dan unit ditempatkan di sisi kanan baris. --}}
                                     <div class="mt-1.5 flex min-w-0 items-center justify-end gap-x-2 text-[10px] leading-snug">

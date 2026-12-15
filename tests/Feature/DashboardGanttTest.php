@@ -153,6 +153,9 @@ class DashboardGanttTest extends TestCase
             ->assertSee('Instalasi Farmasi')
             // Pembuat dan unit diletakkan rata kanan pada baris pelaporan.
             ->assertSee('justify-end', false)
+            // Judul keluhan dibatasi maksimal dua baris di panel kiri.
+            ->assertSee('line-clamp-2', false)
+            ->assertDontSee('truncate text-[13px]', false)
             // Informasi status/progress/target tidak lagi diulang di panel kiri.
             ->assertDontSee('Target Go Live:')
             ->assertDontSee('belum ditentukan')
