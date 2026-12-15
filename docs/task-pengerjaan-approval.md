@@ -22,7 +22,8 @@ Status: **SELESAI** — seluruh tahap di bawah sudah dikerjakan dan diverifikasi
 
 ### Tahap 2 — Permission, Menu, Role
 - [x] Tambahkan 4 permission approval di `RolePermissionSeeder`.
-- [x] Sinkronkan permission ke role admin; role `user` mendapat `view_dashboard` + `manage_complaint_reports` + `manage_approvals`.
+- [x] Tambahkan 2 permission khusus admin: `manage_approval_timelines` (kelola timeline) dan `decide_approvals` (aksi Implementasi/Tolak/Go Live).
+- [x] Sinkronkan permission ke role admin; role `user` mendapat `view_dashboard` + `manage_complaint_reports` + `manage_approvals` (tanpa permission khusus admin).
 - [x] Hapus grup menu Approval dari `config/menu.php`; approval diakses dari halaman pelaporan keluhan.
 - [x] Checkbox permission otomatis muncul di form Roles (mekanisme existing).
 - [x] Tidak ada lagi menu "Approval Saya"/"Semua Approval".
@@ -147,8 +148,9 @@ Catatan: `resources/views/approvals/create.blade.php` dan `resources/views/appro
    - User tanpa permission: 403 dan menu tersembunyi.
    - Pembuat melihat pelaporan sendiri di "Pelaporan Keluhan".
    - Reviewer/approver/pembaca report melihat semua di "Report Pelaporan".
-   - Non-pemilik tanpa `approve_approvals` tidak bisa membuka edit/ubah status tahap (403).
-   - Pemilik dan pemegang `approve_approvals` bisa membuka edit dan mengubah status tahap (200).
+   - Non-pemilik tanpa `manage_approval_timelines` tidak bisa membuka edit/ubah status tahap (403).
+   - Pemegang `manage_approval_timelines` bisa membuka edit dan mengubah status tahap (200).
+   - Pemilik keluhan tidak bisa membuka edit/ubah status tahap (403) dan tidak melihat Aksi Tersedia.
 3. **Approval** — lulus.
    - Update prioritas, target Go Live, dan timeline via form edit.
    - Submit → review → approve → implementasi.
@@ -179,6 +181,7 @@ Catatan: `resources/views/approvals/create.blade.php` dan `resources/views/appro
 - Status tahap timeline diubah dari halaman detail melalui `POST /approvals/{approval}/timelines/{timeline}/status`.
 - Rencana tanggal timeline: mode `single` memakai `planned_date`; mode `range` memakai `planned_start_date` + `planned_end_date`. Mode dipilih lewat toggle di form edit, dan tanggal mode lain dikosongkan saat disimpan.
 - Approval dibuat otomatis; tidak ada route `approvals.create`/`approvals.store`/`approvals.destroy`.
-- Edit timeline diizinkan untuk pemilik keluhan **atau** pemegang `approve_approvals`; submit hanya untuk pemilik.
+- Edit timeline diizinkan hanya untuk pemegang `manage_approval_timelines` (khusus admin); pemilik keluhan hanya melihat detail dan mengedit pelaporannya.
+- Aksi keputusan (Implementasi, Tolak, Selesai/Go Live) hanya untuk pemegang `decide_approvals` (khusus admin). Route `approvals.submit`, `approvals.review`, `approvals.approve`, dan `approvals.revision` sudah dihapus.
 - Aksi keputusan berada dalam modal `components/approvals/action-modal.blade.php`.
 - Verifikasi browser visual (desktop/mobile) masih disarankan sebelum rilis produksi.

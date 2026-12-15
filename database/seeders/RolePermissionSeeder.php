@@ -22,6 +22,8 @@ class RolePermissionSeeder extends Seeder
             ['name' => 'review_approvals', 'display_name' => 'Review Approval', 'description' => 'Melakukan review pengajuan approval'],
             ['name' => 'approve_approvals', 'display_name' => 'Setujui Approval', 'description' => 'Menyetujui, menolak, atau meminta revisi pengajuan approval'],
             ['name' => 'view_all_approvals', 'display_name' => 'Lihat Semua Approval', 'description' => 'Melihat seluruh pengajuan approval dari semua pengguna'],
+            ['name' => 'manage_approval_timelines', 'display_name' => 'Kelola Timeline Approval', 'description' => 'Mengelola timeline tindak lanjut dan status tahap approval (khusus admin)'],
+            ['name' => 'decide_approvals', 'display_name' => 'Putuskan Approval', 'description' => 'Menjalankan aksi Implementasi, Tolak, dan Selesai/Go Live pada approval (khusus admin)'],
         ];
 
         foreach ($permissions as $permission) {

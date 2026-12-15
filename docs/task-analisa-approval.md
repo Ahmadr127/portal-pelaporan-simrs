@@ -31,7 +31,7 @@ Portal saat ini berfokus pada pelaporan keluhan SIMRS. Keluhan yang masuk perlu 
 - Pelaporan keluhan disederhanakan menjadi **satu keluhan per input**, agar relasi keluhan–approval bersifat satu-ke-satu dan mudah dilacak.
 - **Timeline** adalah rangkaian tahapan tindak lanjut atas keluhan. Tahap terakhir wajib **Go Live**.
 - **Note fundamental/alert** dicatat pada setiap timeline; tipe catatan **opsional** (kosong dianggap fundamental).
-- **Go Live** untuk sementara **tidak memiliki aksi status**: `target_go_live` dan tahap Go Live di timeline tetap ada, tetapi tidak ada tombol/route untuk memindahkan approval ke status `go_live`.
+- **Go Live** memiliki aksi status **Selesai / Go Live** (dari status `implementation`), khusus admin. `target_go_live` dan tahap Go Live di timeline tetap ada dan tidak saling sinkron otomatis.
 - **Dashboard** menampilkan kondisi milestone, misalnya jumlah approval per tahap, target Go Live per bulan, dan yang terlambat.
 
 ## 5. Rancangan Data (Final — sudah diimplementasikan)
@@ -87,7 +87,7 @@ Saat disimpan, tanggal dari mode yang tidak dipakai dikosongkan. Tanggal selesai
 |---|---|---|
 | `id` | bigint | PK |
 | `approval_id` | FK cascade | Relasi approval |
-| `action` | string(30) | `submit`, `review`, `approve`, `reject`, `revision`, `implementation` (aksis `go_live` hanya ada pada data lama) |
+| `action` | string(30) | `implementation`, `reject`, `go_live` (nilai lama `submit`/`review`/`approve`/`revision` tetap dibaca untuk data historis) |
 | `from_status` | string(30) nullable | Status asal |
 | `to_status` | string(30) nullable | Status tujuan |
 | `note` | text nullable | Catatan aksi |
@@ -95,52 +95,53 @@ Saat disimpan, tanggal dari mode yang tidak dipakai dikosongkan. Tanggal selesai
 | timestamps | | |
 
 ### 5.4 Permission
-- `manage_approvals` — membuat/mengubah approval dan timeline (hanya milik sendiri).
-- `review_approvals` — melakukan review.
-- `approve_approvals` — menyetujui/menolak/minta revisi dan mengawal implementasi/timeline.
+- `manage_approvals` — membuat/mengubah pengajuan approval milik sendiri.
+- `review_approvals` — melakukan review (warisan, tidak lagi dipakai route).
+- `approve_approvals` — menyetujui/menolak/minta revisi (warisan, tidak lagi dipakai route).
 - `view_all_approvals` — melihat semua detail approval.
+- `manage_approval_timelines` — **khusus admin**: mengelola timeline tindak lanjut (tombol Tindak Lanjut, ubah prioritas/target, dan status tahap).
+- `decide_approvals` — **khusus admin**: menjalankan aksi Implementasi, Tolak, dan Selesai/Go Live.
 - `view_all_complaint_reports` — melihat seluruh pelaporan keluhan (sekaligus detail persetujuannya).
 - `manage_complaint_reports` — membuat dan melihat pelaporan keluhan milik sendiri.
 
 ## 6. Alur Status (Final)
-`draft` → `submitted` → `review` → `approved` → `implementation`
+`draft` → `submitted` → `review` → `approved` → `implementation` → `go_live`
 
-Cabang:
-- `review` → `revision` — dikembalikan untuk diperbaiki (lalu `revision` → `submitted`).
-- `review` → `rejected` — ditolak (final).
+Cabang: `rejected` — ditolak (final).
 
 Aturan (dipusatkan di `ApprovalService`):
 - Approval dibuat otomatis berstatus `submitted` saat keluhan disimpan (`createForComplaint`, idempoten).
-- Approval dapat diperbarui (prioritas, target, timeline) selama **belum** `rejected` (status lama `go_live` juga final).
+- Approval dapat diperbarui (prioritas, target, timeline) selama **belum** `rejected`/`go_live`.
 - Transisi divalidasi lewat `allowedActions()`; aksi di luar daftar ditolak.
-- Aksi **Go Live dihapus sementara**: `implementation` menjadi status terakhir dan tidak ada transisi lanjutan.
+- Aksi yang tersedia hanya **Implementasi**, **Tolak** (status belum final) dan **Selesai / Go Live** (status `implementation`). Aksi `submit`, `review`, `approve`, dan `revision` sudah dihapus.
 - Setiap transisi menulis `approval_histories` + audit log otomatis (trait `Auditable`).
 - Timeline disinkronkan (`syncTimelines`): update yang ada, tambah baru, hapus yang tidak dikirim.
 - `assertTimelineStructure` mewajibkan minimal 1 tahap dan tahap terakhir bernama Go Live.
 
 ## 7. Permission & Akses (Final)
 
-Tidak ada lagi menu "Approval Saya" / "Semua Approval". Approval diakses dari halaman pelaporan:
+Tidak ada lagi menu "Approval Saya" / "Semua Approval". Approval diakses dari halaman pelaporan.
+Pemisahan tegas antara menu/aksi **khusus admin** dan **khusus user** (pemilik keluhan):
 
-| Kebutuhan | manage_complaint_reports | view_all_complaint_reports | review/approve/view_all_approvals | manage_approvals |
-|---|---|---|---|---|
-| Daftar pelaporan sendiri (`/complaint-reports`) | ya | tidak | tidak | tidak |
-| Daftar seluruh pelaporan (`/report-complaints`) | tidak | ya | tidak | tidak |
-| Buka detail persetujuan milik sendiri | ya (pemilik) | ya | ya | ya |
-| Buka detail persetujuan orang lain | tidak | ya | ya | tidak |
-| Kelola timeline & prioritas/target (pemilik) | ya + `manage_approvals` | tidak | tidak | ya (pemilik) |
-| Kelola timeline & prioritas/target (bukan pemilik) | tidak | tidak | ya (`approve_approvals`) | tidak |
-| Submit | ya (pemilik) | tidak | tidak | ya (pemilik) |
-| Review | tidak | tidak | ya (`review_approvals`) | tidak |
-| Approve/reject/revision | tidak | tidak | ya (`approve_approvals`) | tidak |
-| Implementasi | ya (pemilik) | tidak | ya (`approve_approvals`) | ya (pemilik) |
-| Dashboard lihat semua data | tidak | tidak | ya | tidak |
+| Kebutuhan | Pemilik keluhan (`user`) | Admin (`manage_approval_timelines` / `decide_approvals`) |
+|---|---|---|
+| Daftar pelaporan sendiri (`/complaint-reports`) | ya | ya |
+| Daftar seluruh pelaporan (`/report-complaints`) | tidak | ya (`view_all_complaint_reports`) |
+| Buka detail persetujuan milik sendiri | ya | ya |
+| Buka detail persetujuan orang lain | tidak | ya |
+| Edit Pelaporan miliknya | ya (`manage_complaint_reports`) | ya |
+| Tindak Lanjut (edit timeline, prioritas, target) | **tidak** (403) | ya (`manage_approval_timelines`) |
+| Status Tahap di kartu timeline | **tidak** (403) | ya (`manage_approval_timelines`) |
+| Aksi Tersedia (Implementasi, Tolak, Selesai/Go Live) | **tidak** (403) | ya (`decide_approvals`) |
+| Riwayat Aksi | ya (read-only) | ya (read-only) |
+| Dashboard lihat semua data | tidak | ya |
 
 Catatan implementasi:
-- `User::canViewAllApprovals()` true untuk `view_all_approvals` **atau** `review_approvals` **atau** `approve_approvals`, karena reviewer/approver harus melihat keluhan orang lain. Dipakai konsisten di controller dan dashboard.
+- `User::canManageApprovalTimelines()` = `manage_approval_timelines`; `User::canDecideApprovals()` = `decide_approvals`. Keduanya khusus admin (role `user` tidak memilikinya).
+- `User::canViewAllApprovals()` true untuk `view_all_approvals` **atau** `review_approvals` **atau** `approve_approvals` **atau** `decide_approvals` **atau** `manage_approval_timelines`. Dipakai konsisten di controller dan dashboard.
 - `User::canAccessApprovals()` true untuk `manage_approvals`, `canViewAllApprovals()`, **atau** `view_all_complaint_reports`. Dipakai untuk menyembunyikan tautan approval pada halaman keluhan/report.
 - Middleware `CheckPermission` mendukung beberapa permission dengan semantik OR: `permission:a|b` atau `permission:a,b`.
-- Tombol **Persetujuan** pada "Pelaporan Keluhan"/"Report Pelaporan" hanya tampil bila approval masih editable dan pengguna berhak mengelolanya.
+- Tombol **Persetujuan** pada "Pelaporan Keluhan"/"Report Pelaporan" hanya tampil untuk pemegang `manage_approval_timelines` saat approval masih editable.
 
 ## 8. Dashboard (Final)
 - Filter: tahun, unit, status.
@@ -165,7 +166,7 @@ Catatan implementasi:
 9. Dashboard memprioritaskan kartu ringkasan + chart milestone + tabel approval aktif.
 10. Unit mengikuti unit keluhan dan bersumber dari `db_user.units` (schema `db_user` tidak diubah).
 11. **Menu "Approval Saya" dan "Semua Approval" dihapus**; approval diakses dari "Pelaporan Keluhan" (milik sendiri) dan "Report Pelaporan" (semua).
-12. **Aksi Go Live dihapus sementara**; status terakhir yang dapat dicapai adalah `implementation`. Tahap Go Live dan `target_go_live` tetap dipertahankan.
+12. **Aksi keputusan dibatasi**: hanya Implementasi, Tolak, dan Selesai / Go Live, khusus admin (`decide_approvals`). Pengelolaan timeline khusus admin (`manage_approval_timelines`). Pemilik keluhan hanya melihat detail dan mengedit pelaporannya.
 
 ## 10. Asumsi dan Catatan Teknis
 - Approval selalu berasal dari keluhan; tidak ada route create/store manual.
@@ -176,7 +177,7 @@ Catatan implementasi:
 - Data approval dapat difilter per unit, tahun, status, prioritas, dan pencarian.
 - Detail pelaporan & persetujuan (gabungan): `GET /approvals/{approval}`; edit timeline: `GET /approvals/{approval}/edit`.
 - Reviewer/approver tanpa `view_all_approvals` tetap dapat membuka detail approval lewat `canViewAllApprovals()`.
-- Data lama berstatus `go_live` tetap ditampilkan; status tersebut tidak lagi dihasilkan oleh aksi baru.
+- Data lama berstatus `go_live` tetap ditampilkan; status tersebut kini juga dihasilkan oleh aksi Selesai / Go Live (khusus admin).
 - Pelaporan lama tanpa approval harus tetap tampil dan bisa diekspor.
 - Form edit timeline hanya mengelola nama tahap, rencana tanggal (mode Hari H atau Rentang), tipe catatan, dan note. **Status tahap** diubah dari halaman detail melalui `POST /approvals/{approval}/timelines/{timeline}/status`.
 - **Realisasi tanggal** tidak lagi diinput dari form edit dan tidak ditampilkan pada timeline detail; nilai lama tetap disimpan.
@@ -201,7 +202,7 @@ Catatan implementasi:
 - [x] Timeline dapat ditambah/diurutkan; tahap terakhir Go Live.
 - [x] Rencana tanggal tiap tahap mendukung Hari H atau rentang start-end lewat toggle; tanggal selesai divalidasi tidak boleh sebelum tanggal mulai.
 - [x] Note fundamental/alert tersimpan dan tampil per timeline; tipe catatan opsional.
-- [x] Aksi submit/review/approve/reject/revision/implementation berfungsi dan tercatat.
+- [x] Aksi implementasi/reject/go_live berfungsi dan tercatat.
 - [x] Aksi dan route Go Live sudah dihapus.
 - [x] Form edit tidak lagi memuat Realisasi Tanggal dan Status Tahap; status tahap diubah dari halaman detail.
 - [x] Aksi keputusan tampil dalam modal terpisah; tombol Tindak Lanjut berada di kartu timeline.

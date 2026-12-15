@@ -88,33 +88,26 @@ Route::middleware('auth')->group(function () {
 
     // Approval (keputusan atas keluhan + timeline tindak lanjut).
     // Daftar approval melekat pada pelaporan keluhan; tidak ada menu terpisah.
-    Route::middleware('permission:manage_approvals')->group(function () {
-        Route::post('approvals/{approval}/submit', [ApprovalController::class, 'submit'])->name('approvals.submit');
-    });
 
-    // Kelola timeline/keputusan: pemilik keluhan atau pihak yang mengawal implementasi
-    Route::middleware('permission:manage_approvals|approve_approvals')->group(function () {
+    // Kelola timeline/prioritas/target: khusus admin (manage_approval_timelines).
+    Route::middleware('permission:manage_approval_timelines')->group(function () {
         Route::get('approvals/{approval}/edit', [ApprovalController::class, 'edit'])->name('approvals.edit');
         Route::put('approvals/{approval}', [ApprovalController::class, 'update'])->name('approvals.update');
-        Route::post('approvals/{approval}/implementation', [ApprovalController::class, 'implementation'])->name('approvals.implementation');
         Route::post('approvals/{approval}/timelines/{timeline}/status', [ApprovalController::class, 'updateTimelineStatus'])->name('approvals.timelines.status');
     });
 
     // Detail persetujuan (halaman detail gabungan): pemilik pelaporan, pemegang
     // permission approval, atau pembaca seluruh pelaporan.
-    Route::middleware('permission:manage_complaint_reports|manage_approvals|view_all_approvals|review_approvals|approve_approvals|view_all_complaint_reports')->group(function () {
+    Route::middleware('permission:manage_complaint_reports|manage_approvals|view_all_approvals|review_approvals|approve_approvals|decide_approvals|manage_approval_timelines|view_all_complaint_reports')->group(function () {
         Route::get('approvals/{approval}', [ApprovalController::class, 'show'])->name('approvals.show');
     });
 
-    // Aksi transisi status approval
-    Route::middleware('permission:review_approvals')->group(function () {
-        Route::post('approvals/{approval}/review', [ApprovalController::class, 'review'])->name('approvals.review');
-    });
-
-    Route::middleware('permission:approve_approvals')->group(function () {
-        Route::post('approvals/{approval}/approve', [ApprovalController::class, 'approve'])->name('approvals.approve');
+    // Aksi keputusan approval: Implementasi, Tolak, dan Selesai/Go Live.
+    // Khusus admin (decide_approvals); pemilik keluhan tidak punya aksi status.
+    Route::middleware('permission:decide_approvals')->group(function () {
+        Route::post('approvals/{approval}/implementation', [ApprovalController::class, 'implementation'])->name('approvals.implementation');
         Route::post('approvals/{approval}/reject', [ApprovalController::class, 'reject'])->name('approvals.reject');
-        Route::post('approvals/{approval}/revision', [ApprovalController::class, 'revision'])->name('approvals.revision');
+        Route::post('approvals/{approval}/go-live', [ApprovalController::class, 'goLive'])->name('approvals.go-live');
     });
 
     // Report semua pelaporan (read-only untuk pemegang permission report)

@@ -76,7 +76,27 @@ class User extends Authenticatable
     {
         return $this->hasPermission('view_all_approvals')
             || $this->hasPermission('review_approvals')
-            || $this->hasPermission('approve_approvals');
+            || $this->hasPermission('approve_approvals')
+            || $this->hasPermission('decide_approvals')
+            || $this->hasPermission('manage_approval_timelines');
+    }
+
+    /**
+     * Kelola timeline tindak lanjut (tombol Tindak Lanjut + status tahap).
+     * Khusus admin/pemegang manage_approval_timelines, bukan pemilik keluhan.
+     */
+    public function canManageApprovalTimelines(): bool
+    {
+        return $this->hasPermission('manage_approval_timelines');
+    }
+
+    /**
+     * Jalankan aksi keputusan approval: Implementasi, Tolak, dan Go Live.
+     * Khusus admin/pemegang decide_approvals, bukan pemilik keluhan.
+     */
+    public function canDecideApprovals(): bool
+    {
+        return $this->hasPermission('decide_approvals');
     }
 
     public function canAccessApprovals(): bool

@@ -6,7 +6,6 @@
 @php
     $user = auth()->user();
     $complaintReport = $approval->complaintReport;
-    $isOwner = (int) $approval->requester_id === (int) $user->id;
     $statusColor = match ($approval->status) {
         'draft' => 'bg-gray-100 text-gray-700',
         'submitted' => 'bg-sky-100 text-sky-800',
@@ -20,8 +19,8 @@
     };
     $priorityColor = ['low' => 'bg-gray-100 text-gray-700', 'medium' => 'bg-blue-50 text-blue-700', 'high' => 'bg-amber-50 text-amber-700', 'critical' => 'bg-red-50 text-red-700'][$approval->priority] ?? 'bg-gray-100 text-gray-700';
     $days = $approval->daysToGoLive();
-    // Pemilik keluhan atau pihak berwenang approve boleh mengelola timeline.
-    $canManage = ($isOwner || $user->hasPermission('approve_approvals')) && $approval->isEditable();
+    // Tindak Lanjut & status tahap: khusus admin pemegang manage_approval_timelines.
+    $canManage = $user->canManageApprovalTimelines() && $approval->isEditable();
     $canEditReport = $complaintReport && $user->hasPermission('manage_complaint_reports');
     $backRoute = $user->hasPermission('view_all_complaint_reports')
         ? route('report-complaints.index')

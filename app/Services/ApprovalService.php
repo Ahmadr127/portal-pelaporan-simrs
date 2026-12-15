@@ -14,9 +14,11 @@ use Illuminate\Validation\ValidationException;
  * Aturan transisi status approval.
  *
  * Approval adalah keputusan atas sebuah pelaporan keluhan. Alur utama:
- * draft -> submitted -> review -> approved -> implementation
- * Cabang: revision (dikembalikan) dan rejected (ditolak).
- * Aksi Go Live dihapus sementara; status go_live hanya tersisa pada data lama.
+ * draft/submitted/review/revision/approved -> implementation -> go_live
+ * Cabang: rejected (ditolak) dari status yang belum final.
+ * Aksi keputusan (Implementasi, Tolak, Go Live) khusus pemegang
+ * permission `decide_approvals`; pengelolaan timeline khusus
+ * `manage_approval_timelines`.
  */
 class ApprovalService
 {
@@ -73,16 +75,20 @@ class ApprovalService
     /**
      * Aksi yang boleh dilakukan pada status tertentu.
      *
+     * Alur: status belum final -> Implementasi atau Tolak;
+     * status implementasi -> Selesai / Go Live.
+     *
      * @return array<int, string>
      */
     public function allowedActions(Approval $approval): array
     {
         return match ($approval->status) {
-            Approval::STATUS_DRAFT => ['submit'],
-            Approval::STATUS_SUBMITTED => ['review'],
-            Approval::STATUS_REVIEW => ['approve', 'revision', 'reject'],
-            Approval::STATUS_REVISION => ['submit'],
-            Approval::STATUS_APPROVED => ['implementation'],
+            Approval::STATUS_DRAFT,
+            Approval::STATUS_SUBMITTED,
+            Approval::STATUS_REVIEW,
+            Approval::STATUS_REVISION,
+            Approval::STATUS_APPROVED => ['implementation', 'reject'],
+            Approval::STATUS_IMPLEMENTATION => ['go_live'],
             default => [],
         };
     }
@@ -93,12 +99,9 @@ class ApprovalService
     public function targetStatus(string $action): string
     {
         return match ($action) {
-            'submit' => Approval::STATUS_SUBMITTED,
-            'review' => Approval::STATUS_REVIEW,
-            'approve' => Approval::STATUS_APPROVED,
-            'reject' => Approval::STATUS_REJECTED,
-            'revision' => Approval::STATUS_REVISION,
             'implementation' => Approval::STATUS_IMPLEMENTATION,
+            'reject' => Approval::STATUS_REJECTED,
+            'go_live' => Approval::STATUS_GO_LIVE,
             default => throw ValidationException::withMessages(['action' => 'Aksi tidak dikenal.']),
         };
     }
@@ -120,16 +123,8 @@ class ApprovalService
             $from = $approval->status;
             $attributes = ['status' => $target];
 
-            if ($action === 'submit') {
-                $attributes['submitted_at'] = now();
-            }
-
-            if ($action === 'review') {
-                $attributes['reviewed_at'] = now();
-            }
-
-            if ($action === 'approve') {
-                $attributes['approved_at'] = now();
+            if ($action === 'go_live') {
+                $attributes['go_live_at'] = now();
             }
 
             $approval->update($attributes);

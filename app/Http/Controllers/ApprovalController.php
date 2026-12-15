@@ -16,7 +16,10 @@ use Illuminate\Validation\Rule;
  * memiliki menu sendiri: pengguna membukanya dari daftar pelaporan keluhan
  * ("Pelaporan Keluhan" untuk milik sendiri, "Report Pelaporan" untuk semua).
  * Controller ini menangani detail persetujuan, input timeline, dan transisi
- * status. Fitur Go Live untuk sementara dihapus.
+ * status. Aksi keputusan (Implementasi, Tolak, Go Live) khusus admin pemegang
+ * decide_approvals; pengelolaan timeline khusus admin pemegang
+ * manage_approval_timelines. Pemilik keluhan hanya melihat detail dan
+ * mengedit pelaporannya sendiri.
  */
 class ApprovalController extends Controller
 {
@@ -36,7 +39,7 @@ class ApprovalController extends Controller
 
     public function edit(Approval $approval)
     {
-        $this->authorizeManage($approval);
+        $this->authorizeManageTimeline();
 
         if (! $approval->isEditable()) {
             return redirect()
@@ -54,7 +57,7 @@ class ApprovalController extends Controller
 
     public function update(Request $request, Approval $approval)
     {
-        $this->authorizeManage($approval);
+        $this->authorizeManageTimeline();
 
         if (! $approval->isEditable()) {
             return redirect()
@@ -93,38 +96,25 @@ class ApprovalController extends Controller
             ->with('success', 'Persetujuan dan timeline berhasil diperbarui.');
     }
 
-    public function submit(Request $request, Approval $approval)
-    {
-        $this->authorizeSubmit($approval);
-
-        return $this->runTransition($request, $approval, 'submit');
-    }
-
-    public function review(Request $request, Approval $approval)
-    {
-        return $this->runTransition($request, $approval, 'review');
-    }
-
-    public function approve(Request $request, Approval $approval)
-    {
-        return $this->runTransition($request, $approval, 'approve');
-    }
-
     public function reject(Request $request, Approval $approval)
     {
-        return $this->runTransition($request, $approval, 'reject');
-    }
+        $this->authorizeDecide();
 
-    public function revision(Request $request, Approval $approval)
-    {
-        return $this->runTransition($request, $approval, 'revision');
+        return $this->runTransition($request, $approval, 'reject');
     }
 
     public function implementation(Request $request, Approval $approval)
     {
-        $this->authorizeManage($approval);
+        $this->authorizeDecide();
 
         return $this->runTransition($request, $approval, 'implementation');
+    }
+
+    public function goLive(Request $request, Approval $approval)
+    {
+        $this->authorizeDecide();
+
+        return $this->runTransition($request, $approval, 'go_live');
     }
 
     /**
@@ -135,7 +125,7 @@ class ApprovalController extends Controller
      */
     public function updateTimelineStatus(Request $request, Approval $approval, ApprovalTimeline $timeline)
     {
-        $this->authorizeManage($approval);
+        $this->authorizeManageTimeline();
 
         abort_unless((int) $timeline->approval_id === (int) $approval->id, 404);
 
@@ -185,26 +175,22 @@ class ApprovalController extends Controller
     }
 
     /**
-     * Pemilik keluhan atau pemegang approve_approvals (pihak yang
-     * mengawal implementasi) boleh memperbarui prioritas/target/timeline.
+     * Kelola timeline (tombol Tindak Lanjut, ubah prioritas/target, dan status
+     * tahap) khusus pemegang manage_approval_timelines. Pemilik keluhan hanya
+     * dapat melihat detail dan mengedit pelaporannya sendiri.
      */
-    private function authorizeManage(Approval $approval): void
+    private function authorizeManageTimeline(): void
     {
-        $user = auth()->user();
-
-        if ((int) $approval->requester_id === (int) $user->id) {
-            return;
-        }
-
-        abort_unless($user->hasPermission('approve_approvals'), 403);
+        abort_unless(auth()->user()->canManageApprovalTimelines(), 403);
     }
 
     /**
-     * Hanya pemilik keluhan yang boleh mengajukan (ulang) approval.
+     * Aksi keputusan (Implementasi, Tolak, Go Live) khusus pemegang
+     * decide_approvals.
      */
-    private function authorizeSubmit(Approval $approval): void
+    private function authorizeDecide(): void
     {
-        abort_unless((int) $approval->requester_id === (int) auth()->id(), 403);
+        abort_unless(auth()->user()->canDecideApprovals(), 403);
     }
 
     private function formData(): array
@@ -240,3 +226,4 @@ class ApprovalController extends Controller
         ]);
     }
 }
+

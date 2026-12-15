@@ -69,7 +69,7 @@
                     $ap = $report->approval;
                     $canManageApproval = $ap
                         && $ap->isEditable()
-                        && (auth()->user()->hasPermission('manage_approvals') || auth()->user()->hasPermission('approve_approvals'));
+                        && auth()->user()->canManageApprovalTimelines();
                 @endphp
                 <tr class="hover:bg-gray-50 align-top">
                     <td class="px-4 py-2.5 text-xs whitespace-nowrap">{{ $report->created_at?->format('d/m/Y H:i') }}</td>
