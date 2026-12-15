@@ -1,0 +1,447 @@
+@props([
+    'period',
+    'rows',
+    'navigation',
+    'zoom',
+])
+
+@php
+    $totalStages = array_sum(array_column($rows, 'stage_count'));
+    $todayLeft = $period['today_index'] !== null
+        ? (($period['today_index'] + 0.5) * $period['cell_width'])
+        : null;
+
+    $gridStyle = 'width: '.$period['width'].'px; background-image: repeating-linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent '.$period['cell_width'].'px);';
+    // Garis vertikal per sel header: posisi 1px di tepi kiri, sama dengan gradient baris.
+    $cellLineStyle = 'background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);';
+
+    $approvalBadge = [
+        'draft' => 'bg-gray-100 text-gray-700 border-gray-200',
+        'submitted' => 'bg-sky-50 text-sky-700 border-sky-200',
+        'review' => 'bg-blue-50 text-blue-700 border-blue-200',
+        'revision' => 'bg-amber-50 text-amber-700 border-amber-200',
+        'approved' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'implementation' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        'go_live' => 'bg-sp-primary/10 text-sp-primary border-sp-primary/20',
+        'rejected' => 'bg-red-50 text-red-700 border-red-200',
+    ];
+
+    $stageBadge = [
+        'done' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'in_progress' => 'bg-blue-50 text-blue-700 border-blue-200',
+        'blocked' => 'bg-red-50 text-red-700 border-red-200',
+        'pending' => 'bg-gray-100 text-gray-600 border-gray-200',
+    ];
+
+    $stageBar = [
+        'done' => 'bg-emerald-500 border-emerald-600',
+        'in_progress' => 'bg-blue-500 border-blue-600',
+        'blocked' => 'bg-red-500 border-red-600',
+        'pending' => 'bg-gray-400 border-gray-500',
+    ];
+
+    $stageDot = [
+        'done' => 'bg-emerald-500',
+        'in_progress' => 'bg-blue-500',
+        'blocked' => 'bg-red-500',
+        'pending' => 'bg-gray-400',
+    ];
+@endphp
+
+<div x-data="ganttChart()" class="relative">
+    {{-- Kontrol zoom dan navigasi periode. --}}
+    <div class="border-b border-gray-100 bg-gray-50/70">
+        <div class="flex flex-col lg:flex-row">
+            <div class="w-full border-b border-gray-200 px-4 py-3 lg:w-[24rem] lg:shrink-0 lg:border-b-0 lg:border-r">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Zoom</span>
+                    <span class="text-[10px] text-gray-400">{{ $period['day_count'] }} hari</span>
+                </div>
+                <div class="mt-1.5 inline-flex rounded-lg border border-gray-200 bg-white p-0.5 shadow-sm">
+                    @foreach(['year' => 'Tahun', 'month' => 'Bulan', 'week' => 'Minggu'] as $key => $label)
+                        <a href="{{ $navigation[$key] }}"
+                           class="rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors {{ $zoom === $key ? 'bg-sp-primary text-white shadow-sm' : 'text-gray-500 hover:text-sp-primary' }}">
+                            {{ $label }}
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 px-4 py-3">
+                <div class="flex items-center gap-1.5">
+                    <a href="{{ $navigation['prev'] }}"
+                       class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 hover:text-sp-primary"
+                       title="Periode sebelumnya">
+                        <i class="bi bi-chevron-left text-[11px]"></i>
+                    </a>
+                    <a href="{{ $navigation['today'] }}"
+                       class="inline-flex h-7 items-center rounded-md border border-gray-300 bg-white px-2.5 text-[11px] font-semibold text-gray-600 hover:bg-gray-50 hover:text-sp-primary">
+                        Hari Ini
+                    </a>
+                    <a href="{{ $navigation['next'] }}"
+                       class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 hover:text-sp-primary"
+                       title="Periode berikutnya">
+                        <i class="bi bi-chevron-right text-[11px]"></i>
+                    </a>
+                </div>
+
+                <div class="text-sm font-bold text-sp-navy">{{ $period['label'] }}</div>
+
+                <div class="hidden text-[10px] text-gray-400 sm:block">
+                    Gulir ke samping untuk melihat seluruh periode
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="relative max-h-[70vh] overflow-auto">
+        <div class="min-w-max">
+            {{-- Header kalender. Satu grid dan satu lebar kolom untuk header dan seluruh bar. --}}
+            <div class="sticky top-0 z-30 flex border-b border-gray-200 bg-white">
+                <div class="sticky left-0 z-40 flex w-[24rem] shrink-0 flex-col justify-center gap-1 border-r border-gray-200 bg-white px-4 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
+                    <div class="flex items-baseline justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wide text-gray-500">Pelaporan / Tahap</span>
+                        <span class="text-[10px] text-gray-400">{{ count($rows) }} pelaporan · {{ $totalStages }} tahap</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[9px] text-gray-500">
+                        <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-emerald-500"></i> Selesai</span>
+                        <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-blue-500"></i> Berjalan</span>
+                        <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-gray-400"></i> Menunggu</span>
+                        <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-red-500"></i> Terhambat</span>
+                        <span class="inline-flex items-center gap-1"><i class="bi bi-diamond-fill text-sp-primary"></i> Target</span>
+                    </div>
+                </div>
+
+                <div class="self-center bg-white" style="width: {{ $period['width'] }}px;">
+                    <div class="grid" style="grid-template-columns: repeat({{ $period['day_count'] }}, {{ $period['cell_width'] }}px);">
+                        @foreach($period['segments'] as $segment)
+                            <div class="flex h-7 items-center justify-center border-r border-b border-gray-100 bg-gray-50/70 px-1 text-center text-[10px] font-bold text-sp-navy"
+                                 style="grid-column: span {{ $segment['span'] }};">
+                                {{ $segment['label'] }}
+                            </div>
+                        @endforeach
+                    </div>
+
+                    {{-- Garis vertikal header memakai gradient yang sama dengan baris timeline. --}}
+                    <div class="grid" style="grid-template-columns: repeat({{ $period['day_count'] }}, {{ $period['cell_width'] }}px);">
+                        @foreach($period['days'] as $day)
+                            <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        {{ $day['is_weekend'] ? 'bg-gray-50/80 text-gray-400' : 'text-gray-500' }}
+                                        {{ $day['is_today'] ? 'bg-amber-50 font-bold text-amber-700' : '' }}"
+                                 style="{{ $cellLineStyle }}">
+                                @if($zoom === 'week')
+                                    <span class="font-semibold">{{ $day['weekday'] }}</span>
+                                    <span>{{ $day['day'] }}</span>
+                                @else
+                                    <span>{{ $day['day'] }}</span>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+
+            @forelse($rows as $row)
+                <div x-data="{ open: true }" class="gantt-group">
+                    {{-- Baris utama pelaporan. --}}
+                    <div class="flex border-b border-gray-100 bg-white hover:bg-gray-50/60">
+                        <div class="sticky left-0 z-20 w-[24rem] shrink-0 border-r border-gray-200 bg-white px-3 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
+                            <div class="flex items-start gap-2">
+                                @if($row['stage_count'] > 0)
+                                    <button type="button"
+                                            @click="open = !open"
+                                            :aria-expanded="open.toString()"
+                                            class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-gray-200 bg-white text-gray-500 transition-colors hover:border-sp-primary hover:text-sp-primary"
+                                            title="Buka/tutup tahapan">
+                                        <i class="bi bi-chevron-down text-[10px] transition-transform" :class="open ? '' : '-rotate-90'"></i>
+                                    </button>
+                                @else
+                                    <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center text-gray-300" title="Belum ada tahapan">
+                                        <i class="bi bi-dash"></i>
+                                    </span>
+                                @endif
+
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5">
+                                        @if($row['detail_url'])
+                                            <a href="{{ $row['detail_url'] }}"
+                                               class="truncate text-xs font-bold text-sp-navy hover:text-sp-primary hover:underline"
+                                               title="{{ $row['title'] }}">
+                                                {{ $row['title'] }}
+                                            </a>
+                                        @else
+                                            <span class="truncate text-xs font-bold text-sp-navy" title="{{ $row['title'] }}">
+                                                {{ $row['title'] }}
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    <div class="mt-0.5 flex items-center gap-1 text-[10px] text-gray-400">
+                                        <i class="bi bi-building"></i>
+                                        <span class="truncate">{{ $row['unit'] }}</span>
+                                        <span>·</span>
+                                        <span class="truncate">{{ $row['category'] }}</span>
+                                    </div>
+
+                                    <div class="mt-1 flex items-center gap-1.5">
+                                        <span class="inline-flex items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold {{ $approvalBadge[$row['status']] ?? 'bg-gray-100 text-gray-600 border-gray-200' }}">
+                                            {{ $row['status_label'] }}
+                                        </span>
+                                        <span class="text-[10px] font-semibold text-gray-500">{{ $row['progress'] }}%</span>
+                                        <div class="h-1.5 w-14 overflow-hidden rounded-full bg-gray-200">
+                                            <div class="h-full bg-sp-primary" style="width: {{ $row['progress'] }}%"></div>
+                                        </div>
+                                        <span class="text-[10px] text-gray-400">{{ $row['stage_count'] }} tahap</span>
+                                    </div>
+
+                                    <div class="mt-0.5 text-[10px] text-gray-400">
+                                        Target:
+                                        <span class="font-semibold text-gray-600">{{ $row['target_date'] ?? '—' }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="relative min-h-16 self-stretch" style="{{ $gridStyle }}">
+                            @if($todayLeft !== null)
+                                <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                     style="left: {{ $todayLeft }}px;"
+                                     title="Hari ini"></div>
+                            @endif
+
+                            @if($row['target_index'] !== null)
+                                @php $targetLeft = (($row['target_index'] + 0.5) * $period['cell_width']); @endphp
+                                @if($row['detail_url'])
+                                    <a href="{{ $row['detail_url'] }}"
+                                       class="group absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+                                       style="left: {{ $targetLeft }}px;"
+                                       data-tooltip="{{ json_encode($row['tooltip'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) }}"
+                                       @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                       @mouseleave="hideTooltip()"
+                                       @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                       @blur="hideTooltip()"
+                                       aria-label="Target Go Live: {{ $row['target_date'] }}">
+                                        <span class="block h-3.5 w-3.5 rotate-45 border-2 border-sp-primary bg-white shadow-sm transition-transform group-hover:scale-110"></span>
+                                    </a>
+                                @else
+                                    <span class="group absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+                                          tabindex="0"
+                                          style="left: {{ $targetLeft }}px;"
+                                          data-tooltip="{{ json_encode($row['tooltip'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) }}"
+                                          @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                          @mouseleave="hideTooltip()"
+                                          @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                          @blur="hideTooltip()"
+                                          aria-label="Target Go Live: {{ $row['target_date'] }}">
+                                        <span class="block h-3.5 w-3.5 rotate-45 border-2 border-sp-primary bg-white shadow-sm transition-transform group-hover:scale-110"></span>
+                                    </span>
+                                @endif
+                            @elseif(! $row['status'])
+                                <span class="absolute left-2 top-1/2 z-10 -translate-y-1/2 text-[10px] font-semibold text-gray-400">
+                                    <i class="bi bi-dash-circle"></i> Belum ada approval
+                                </span>
+                            @elseif($row['target_date'])
+                                <span class="absolute left-2 top-1/2 z-10 -translate-y-1/2 text-[10px] text-gray-400">
+                                    Target di luar periode
+                                </span>
+                            @else
+                                <span class="absolute left-2 top-1/2 z-10 -translate-y-1/2 text-[10px] text-gray-400">
+                                    Target Go Live belum ditentukan
+                                </span>
+                            @endif
+                        </div>
+                    </div>
+
+                    {{-- Baris tahap. Satu baris memuat panel kiri dan kanan agar tinggi selalu sama. --}}
+                    @if($row['stage_count'] > 0)
+                        <div x-show="open">
+                            @foreach($row['stages'] as $stage)
+                                <div class="flex border-b border-gray-100 bg-gray-50/40 hover:bg-gray-50">
+                                    <div class="sticky left-0 z-20 w-[24rem] shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
+                                        <div class="flex items-center gap-2 pl-7">
+                                            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-[9px] font-bold text-gray-500">
+                                                {{ $stage['sequence'] }}
+                                            </span>
+
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex items-center gap-1.5">
+                                                    <span class="truncate text-[11px] font-semibold text-gray-700" title="{{ $stage['stage_name'] }}">
+                                                        {{ $stage['stage_name'] }}
+                                                    </span>
+                                                    @if($stage['is_go_live'])
+                                                        <span class="inline-flex shrink-0 items-center rounded-full bg-sp-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-sp-primary">
+                                                            Go Live
+                                                        </span>
+                                                    @endif
+                                                    @if($stage['is_overdue'])
+                                                        <i class="bi bi-exclamation-triangle-fill shrink-0 text-[10px] text-red-500" title="Melewati rencana"></i>
+                                                    @endif
+                                                </div>
+
+                                                <div class="mt-0.5 flex items-center gap-1.5">
+                                                    <span class="inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold {{ $stageBadge[$stage['status']] ?? 'bg-gray-100 text-gray-600 border-gray-200' }}">
+                                                        {{ $stage['status_label'] }}
+                                                    </span>
+                                                    <span class="truncate text-[10px] text-gray-400">
+                                                        @if($stage['schedule']['has_schedule'])
+                                                            {{ $stage['planned_label'] }}
+                                                        @else
+                                                            Belum dijadwalkan
+                                                        @endif
+                                                    </span>
+                                                    @if($stage['schedule']['incomplete_range'] || $stage['schedule']['invalid_range'])
+                                                        <i class="bi bi-exclamation-circle shrink-0 text-[10px] text-amber-600"
+                                                           title="{{ $stage['schedule']['invalid_range'] ? 'Tanggal selesai sebelum tanggal mulai' : 'Rentang tanggal belum lengkap' }}"></i>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="relative min-h-14 self-stretch" style="{{ $gridStyle }}">
+                                        @if($todayLeft !== null)
+                                            <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                                 style="left: {{ $todayLeft }}px;"></div>
+                                        @endif
+
+                                        @if($stage['schedule']['visible'])
+                                            @if($stage['schedule']['mode'] === 'range')
+                                                @php
+                                                    $barLeft = $stage['schedule']['start_index'] * $period['cell_width'];
+                                                    $barWidth = $stage['schedule']['span'] * $period['cell_width'];
+                                                @endphp
+                                                @if($row['detail_url'])
+                                                    <a href="{{ $row['detail_url'] }}"
+                                                       class="group absolute top-1/2 z-10 -translate-y-1/2"
+                                                       style="left: {{ $barLeft }}px; width: {{ $barWidth }}px;"
+                                                       data-tooltip="{{ json_encode($stage['tooltip'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) }}"
+                                                       @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @mouseleave="hideTooltip()"
+                                                       @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @blur="hideTooltip()"
+                                                       aria-label="{{ $stage['stage_name'] }} · {{ $stage['status_label'] }} · {{ $stage['schedule']['start_label'] }} – {{ $stage['schedule']['end_label'] }}">
+                                                        <span class="block h-5 rounded-md border shadow-sm transition-opacity group-hover:opacity-90
+                                                                    {{ $stageBar[$stage['status']] ?? 'bg-gray-400 border-gray-500' }}
+                                                                    {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-offset-1' : '' }}
+                                                                    {{ $stage['schedule']['clipped_start'] ? 'rounded-l-none border-l-0' : '' }}
+                                                                    {{ $stage['schedule']['clipped_end'] ? 'rounded-r-none border-r-0' : '' }}"></span>
+                                                    </a>
+                                                @else
+                                                    <span class="group absolute top-1/2 z-10 -translate-y-1/2"
+                                                          style="left: {{ $barLeft }}px; width: {{ $barWidth }}px;"
+                                                          data-tooltip="{{ json_encode($stage['tooltip'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) }}"
+                                                          @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                          @mouseleave="hideTooltip()"
+                                                          aria-label="{{ $stage['stage_name'] }} · {{ $stage['status_label'] }} · {{ $stage['schedule']['start_label'] }} – {{ $stage['schedule']['end_label'] }}">
+                                                        <span class="block h-5 rounded-md border shadow-sm transition-opacity group-hover:opacity-90
+                                                                    {{ $stageBar[$stage['status']] ?? 'bg-gray-400 border-gray-500' }}
+                                                                    {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-offset-1' : '' }}
+                                                                    {{ $stage['schedule']['clipped_start'] ? 'rounded-l-none border-l-0' : '' }}
+                                                                    {{ $stage['schedule']['clipped_end'] ? 'rounded-r-none border-r-0' : '' }}"></span>
+                                                    </span>
+                                                @endif
+                                            @else
+                                                @php $markerLeft = (($stage['schedule']['marker_index'] + 0.5) * $period['cell_width']); @endphp
+                                                @if($row['detail_url'])
+                                                    <a href="{{ $row['detail_url'] }}"
+                                                       class="group absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+                                                       style="left: {{ $markerLeft }}px;"
+                                                       data-tooltip="{{ json_encode($stage['tooltip'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) }}"
+                                                       @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @mouseleave="hideTooltip()"
+                                                       @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @blur="hideTooltip()"
+                                                       aria-label="{{ $stage['stage_name'] }} · {{ $stage['status_label'] }} · {{ $stage['schedule']['start_label'] }}">
+                                                        @if($stage['is_go_live'])
+                                                            <span class="block h-3.5 w-3.5 rotate-45 border-2 border-white shadow-sm transition-transform group-hover:scale-110 {{ $stageDot[$stage['status']] ?? 'bg-gray-400' }} {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-offset-1' : '' }}"></span>
+                                                        @else
+                                                            <span class="block h-3 w-3 rounded-full border-2 border-white shadow-sm transition-transform group-hover:scale-110 {{ $stageDot[$stage['status']] ?? 'bg-gray-400' }} {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-offset-1' : '' }}"></span>
+                                                        @endif
+                                                    </a>
+                                                @else
+                                                    <span class="group absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+                                                          tabindex="0"
+                                                          style="left: {{ $markerLeft }}px;"
+                                                          data-tooltip="{{ json_encode($stage['tooltip'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) }}"
+                                                          @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                          @mouseleave="hideTooltip()"
+                                                          @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                          @blur="hideTooltip()"
+                                                          aria-label="{{ $stage['stage_name'] }} · {{ $stage['status_label'] }} · {{ $stage['schedule']['start_label'] }}">
+                                                        @if($stage['is_go_live'])
+                                                            <span class="block h-3.5 w-3.5 rotate-45 border-2 border-white shadow-sm transition-transform group-hover:scale-110 {{ $stageDot[$stage['status']] ?? 'bg-gray-400' }} {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-offset-1' : '' }}"></span>
+                                                        @else
+                                                            <span class="block h-3 w-3 rounded-full border-2 border-white shadow-sm transition-transform group-hover:scale-110 {{ $stageDot[$stage['status']] ?? 'bg-gray-400' }} {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-offset-1' : '' }}"></span>
+                                                        @endif
+                                                    </span>
+                                                @endif
+                                            @endif
+                                        @elseif($stage['schedule']['has_schedule'])
+                                            <span class="absolute left-2 top-1/2 z-10 -translate-y-1/2 text-[10px] text-gray-400">
+                                                <i class="bi bi-calendar-range"></i> Di luar periode
+                                            </span>
+                                        @else
+                                            <span class="absolute left-2 top-1/2 z-10 -translate-y-1/2 text-[10px] text-gray-400">
+                                                <i class="bi bi-calendar-x"></i> Jadwal belum ditentukan
+                                            </span>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            @empty
+                <div class="flex border-b border-gray-100">
+                    <div class="sticky left-0 z-20 w-[24rem] shrink-0 border-r border-gray-200 bg-white px-4 py-10 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
+                        <div class="text-sm font-semibold text-gray-600">Belum ada pelaporan.</div>
+                        <div class="mt-1 text-xs text-gray-400">Pelaporan yang sesuai filter akan tampil di sini.</div>
+                    </div>
+                    <div class="flex h-32 items-center px-4 text-xs text-gray-400" style="width: {{ $period['width'] }}px;">
+                        Gantt Chart akan muncul setelah ada data pelaporan.
+                    </div>
+                </div>
+            @endforelse
+        </div>
+    </div>
+
+    {{-- Tooltip tunggal untuk seluruh bar dan marker. --}}
+    <template x-teleport="body">
+        <div x-show="tooltip.open"
+             x-cloak
+             class="pointer-events-none fixed z-[9999] w-72 rounded-lg border border-slate-700 bg-slate-900/95 px-3 py-2.5 text-white shadow-2xl"
+             :style="'left: ' + tooltip.x + 'px; top: ' + tooltip.y + 'px;'"
+             role="tooltip">
+            <div class="text-xs font-bold" x-text="tooltip.data.stage"></div>
+            <div class="mt-0.5 text-[10px] text-slate-300" x-text="tooltip.data.report"></div>
+
+            <div class="mt-2 space-y-1 text-[11px]">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-slate-400">Status</span>
+                    <span class="font-semibold" x-text="tooltip.data.status"></span>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-slate-400">Mulai</span>
+                    <span class="font-semibold" x-text="tooltip.data.start"></span>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-slate-400">Selesai</span>
+                    <span class="font-semibold" x-text="tooltip.data.end"></span>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-slate-400">Target Go Live</span>
+                    <span class="font-semibold" x-text="tooltip.data.target"></span>
+                </div>
+            </div>
+
+            <div x-show="tooltip.data.note" class="mt-2 border-t border-slate-700 pt-2">
+                <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Catatan</div>
+                <div class="mt-0.5 whitespace-pre-line text-[11px] text-slate-200" x-text="tooltip.data.note"></div>
+            </div>
+
+            <div x-show="tooltip.data.overdue" class="mt-2 flex items-center gap-1 text-[11px] font-semibold text-red-400">
+                <i class="bi bi-exclamation-triangle-fill"></i> Melewati rencana
+            </div>
+        </div>
+    </template>
+</div>

@@ -61,9 +61,9 @@
     <div class="space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
             <div>
-                <h3 class="text-base font-bold text-sp-navy">Milestone Approval</h3>
+                <h3 class="text-base font-bold text-sp-navy">Timeline Pelaporan &amp; Tindak Lanjut</h3>
                 <p class="text-xs text-gray-500 mt-0.5">
-                    Jumlah approval berdasarkan tahap saat ini dan jadwal Go Live tahun {{ $selectedYear }}.
+                    Gantt Chart jadwal pelaporan, tahapan tindak lanjut, dan target Go Live tahun {{ $selectedYear }}.
                     @if($selectedUnitLabel) Unit {{ $selectedUnitLabel }}. @endif
                     @if($overdueCount > 0)
                         <span class="text-red-600 font-semibold">{{ $overdueCount }} approval melewati target Go Live.</span>
@@ -71,6 +71,8 @@
                 </p>
             </div>
             <form method="GET" class="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="gantt_zoom" value="{{ $ganttZoom }}">
+                <input type="hidden" name="gantt_date" value="{{ $ganttPeriod['anchor']->toDateString() }}">
                 <label for="dashboard-unit" class="text-xs font-semibold text-gray-600">Unit</label>
                 <select id="dashboard-unit" name="unit_id" onchange="this.form.submit()"
                         class="px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white max-w-[220px] focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
@@ -105,83 +107,38 @@
             </form>
         </div>
 
-        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-            <x-card class="xl:col-span-2">
-                <div class="flex items-start justify-between gap-3 mb-2">
-                    <div class="min-w-0">
-                        <h5 class="font-bold text-sp-navy">Jadwal Go Live {{ $selectedYear }}</h5>
-                        <p class="text-[11px] text-gray-500 mt-0.5">Jumlah approval dengan target Go Live per bulan.</p>
-                    </div>
-                    <span class="inline-flex items-center gap-1 rounded-full bg-sp-primary/10 px-2.5 py-1 text-[11px] font-semibold text-sp-primary whitespace-nowrap">
-                        <i class="bi bi-flag"></i> {{ number_format(array_sum($goLiveByMonth), 0, ',', '.') }} target
-                    </span>
-                </div>
-                <x-chart
-                    type="line"
-                    :labels="$monthLabels"
-                    :datasets="[[
-                        'label' => 'Target Go Live',
-                        'data' => $goLiveByMonth,
-                        'borderColor' => '#007774',
-                        'backgroundColor' => 'rgba(0, 119, 116, 0.08)',
-                        'pointBackgroundColor' => '#ffffff',
-                        'pointBorderColor' => '#007774',
-                        'pointBorderWidth' => 2,
-                        'pointRadius' => 4,
-                        'pointHoverRadius' => 6,
-                        'pointHitRadius' => 12,
-                        'borderWidth' => 2.5,
-                        'tension' => 0.35,
-                        'fill' => true,
-                    ]]"
-                    :options="[
-                        'interaction' => ['mode' => 'index', 'intersect' => false],
-                        'plugins' => [
-                            'legend' => ['display' => false],
-                            'tooltip' => ['displayColors' => false],
-                        ],
-                        'scales' => [
-                            'x' => [
-                                'grid' => ['display' => false],
-                                'ticks' => ['autoSkip' => true, 'maxRotation' => 45, 'minRotation' => 45, 'font' => ['size' => 9]],
-                            ],
-                            'y' => [
-                                'beginAtZero' => true,
-                                'suggestedMax' => 1,
-                                'ticks' => ['precision' => 0, 'font' => ['size' => 9]],
-                                'grid' => ['color' => 'rgba(148, 163, 184, 0.18)'],
-                                'border' => ['display' => false],
-                            ],
-                        ],
-                    ]"
-                    :height="240"
-                />
-            </x-card>
-
-            <x-card title="Approval per Tahap" subtitle="Berdasarkan tahap timeline saat ini">
-                @if($stageRows->isEmpty())
-                    <div class="py-8 text-center text-sm text-gray-500">Belum ada data approval.</div>
-                @else
-                    <div class="space-y-2.5">
-                        @php $maxStage = $stageRows->max('total') ?: 1; @endphp
-                        @foreach($stageRows as $row)
-                            <div>
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-semibold text-gray-700 truncate" title="{{ $row['stage'] }}">{{ $row['stage'] }}</span>
-                                    <span class="font-bold text-sp-navy ml-2">{{ $row['total'] }}</span>
-                                </div>
-                                <div class="mt-1 h-2 rounded-full bg-gray-100 overflow-hidden">
-                                    <div class="h-full bg-sp-primary" style="width: {{ (int) round($row['total'] / $maxStage * 100) }}%"></div>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </x-card>
-        </div>
+        <x-card :padding="false">
+            <x-gantt-chart
+                :period="$ganttPeriod"
+                :rows="$ganttRows"
+                :navigation="$ganttNavigation"
+                :zoom="$ganttZoom"
+            />
+        </x-card>
     </div>
 
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+    <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
+        <x-card title="Approval per Tahap" subtitle="Berdasarkan tahap timeline saat ini">
+            @if($stageRows->isEmpty())
+                <div class="py-8 text-center text-sm text-gray-500">Belum ada data approval.</div>
+            @else
+                <div class="space-y-2.5">
+                    @php $maxStage = $stageRows->max('total') ?: 1; @endphp
+                    @foreach($stageRows as $row)
+                        <div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-semibold text-gray-700 truncate" title="{{ $row['stage'] }}">{{ $row['stage'] }}</span>
+                                <span class="font-bold text-sp-navy ml-2">{{ $row['total'] }}</span>
+                            </div>
+                            <div class="mt-1 h-2 rounded-full bg-gray-100 overflow-hidden">
+                                <div class="h-full bg-sp-primary" style="width: {{ (int) round($row['total'] / $maxStage * 100) }}%"></div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </x-card>
+
         <x-card title="Approval Aktif" subtitle="Diurutkan berdasarkan target Go Live terdekat">
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm">
