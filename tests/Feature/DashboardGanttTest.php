@@ -147,9 +147,14 @@ class DashboardGanttTest extends TestCase
             ->assertOk()
             ->assertSee('Pelaporan tanpa approval.')
             ->assertSee('Approval tanpa timeline.')
-            ->assertSee('Belum ada approval')
             ->assertSee('Belum ada tahapan')
-            ->assertSee('Target Go Live belum ditentukan');
+            // Baris pelaporan hanya memuat keluhan, pembuat, dan unit.
+            ->assertSee($user->name)
+            ->assertSee('Instalasi Farmasi')
+            // Informasi status/progress/target tidak lagi diulang di panel kiri.
+            ->assertDontSee('Target Go Live:')
+            ->assertDontSee('belum ditentukan')
+            ->assertDontSee('Target Go Live belum ditentukan');
     }
 
     public function test_tahap_rentang_tanggal_tunggal_tanpa_tanggal_dan_overdue(): void
@@ -261,7 +266,10 @@ class DashboardGanttTest extends TestCase
         $response = $this->actingAs($user)
             ->get(route('dashboard', ['year' => 2026, 'gantt_zoom' => 'month', 'gantt_date' => '2026-07-15']));
 
-        $response->assertOk()->assertSee('Target Go Live belum ditentukan');
+        $response->assertOk()
+            // Target tanpa tanggal tidak dirender sebagai teks/marker di area timeline.
+            ->assertDontSee('Target Go Live:')
+            ->assertDontSee('Target Go Live belum ditentukan');
 
         $rows = $response->viewData('ganttRows');
         $this->assertNull($rows[0]['target_index']);
@@ -430,6 +438,83 @@ class DashboardGanttTest extends TestCase
         $this->assertSame('single', $stages['Hanya Selesai']['schedule']['mode']);
         $this->assertSame(19, $stages['Hanya Selesai']['schedule']['marker_index']);
         $this->assertSame(1, $stages['Hanya Selesai']['schedule']['span']);
+    }
+
+    public function test_header_kalender_tidak_mengulang_nama_bulan(): void
+    {
+        $user = $this->userWith(['manage_complaint_reports', 'view_all_approvals']);
+
+        $response = $this->actingAs($user)
+            ->get(route('dashboard', ['year' => 2026, 'gantt_zoom' => 'month', 'gantt_date' => '2026-07-15']))
+            ->assertOk();
+
+        $html = $response->getContent();
+
+        // "Juli 2026" hanya muncul sekali, yaitu pada header kalender.
+        $this->assertSame(1, substr_count($html, 'Juli 2026'));
+
+        // Rentang tanggal ringkas di toolbar tidak mengulang nama bulan.
+        $this->assertStringContainsString('01/07/2026 – 31/07/2026', $html);
+    }
+
+    public function test_area_timeline_tetap_dapat_di_scroll_horizontal(): void
+    {
+        $user = $this->userWith(['manage_complaint_reports', 'view_all_approvals']);
+
+        $this->reportWithApproval($user, 'Keluhan uji scroll.', [
+            'target_go_live' => '2026-07-30',
+        ], [
+            [
+                'stage_name' => 'Perbaikan',
+                'planned_start_date' => '2026-07-27',
+                'planned_end_date' => '2026-07-31',
+                'status' => ApprovalTimeline::STATUS_IN_PROGRESS,
+            ],
+        ]);
+
+        $response = $this->actingAs($user)
+            ->get(route('dashboard', ['year' => 2026, 'gantt_zoom' => 'month', 'gantt_date' => '2026-07-15']))
+            ->assertOk();
+
+        $html = $response->getContent();
+
+        // Kolom tanggal 28-31 dirender lengkap.
+        foreach (['>28<', '>29<', '>30<', '>31<'] as $day) {
+            $this->assertStringContainsString($day, $html);
+        }
+
+        // Container scroll horizontal + lebar grid penuh, dan header tetap sticky.
+        $this->assertStringContainsString('overflow-auto', $html);
+        $this->assertStringContainsString('sticky top-0', $html);
+        $this->assertStringContainsString('width: 1364px', $html);
+        $this->assertStringContainsString('repeat(31, 44px)', $html);
+
+        // Baris laporan & baris tahap tidak boleh menyusut saat container sempit.
+        $this->assertStringContainsString('shrink-0 self-stretch', $html);
+        $this->assertSame(2, substr_count($html, 'shrink-0 self-stretch'));
+
+        // Bar tanggal 27-31 tetap berada di dalam lebar grid (tidak terpotong).
+        $this->assertStringContainsString('left: 1144px; width: 220px;', $html);
+    }
+
+    public function test_tahap_tanpa_tanggal_memiliki_indikator_informatif(): void
+    {
+        $user = $this->userWith(['manage_complaint_reports', 'view_all_approvals']);
+
+        $this->reportWithApproval($user, 'Keluhan tahap tanpa tanggal.', [
+            'target_go_live' => '2026-07-25',
+        ], [
+            [
+                'stage_name' => 'Dokumentasi',
+                'status' => ApprovalTimeline::STATUS_PENDING,
+            ],
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard', ['year' => 2026, 'gantt_zoom' => 'month', 'gantt_date' => '2026-07-15']))
+            ->assertOk()
+            ->assertSee('Jadwal belum ditentukan')
+            ->assertSee('Belum dijadwalkan');
     }
 
     public function test_pengguna_tanpa_view_all_hanya_melihat_pelaporannya(): void

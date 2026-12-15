@@ -113,7 +113,9 @@ class DashboardController extends Controller
 
         $ganttReports = ComplaintReport::query()
             ->with([
+                'creator:id,name',
                 'items:id,complaint_report_id,keluhan,kategori_keluhan',
+                'approval.requester:id,name',
                 'approval.timelines',
             ])
             ->when(! $canSeeAll, fn ($query) => $query->where(function ($query) use ($user) {
@@ -272,11 +274,14 @@ class DashboardController extends Controller
                 'year' => $cursor->year,
             ];
 
-            // Week view memakai satu segmen untuk seluruh minggu (bisa melintasi bulan).
-            $segmentKey = $zoom === 'week' ? 'week' : $cursor->format('Y-m');
+            // Satu segmen per bulan. Bulan penuh memakai label "Bulan Tahun";
+            // zoom tahun memakai nama bulan saja, zoom minggu bisa terpecah 2 bulan.
+            $segmentKey = $cursor->format('Y-m');
             if (! isset($segments[$segmentKey])) {
                 $segments[$segmentKey] = [
-                    'label' => $zoom === 'year' ? $monthNames[$cursor->month - 1] : $label,
+                    'label' => $zoom === 'year'
+                        ? $monthNames[$cursor->month - 1]
+                        : $monthNames[$cursor->month - 1].' '.$cursor->year,
                     'span' => 0,
                     'start_index' => $index,
                 ];
@@ -443,6 +448,7 @@ class DashboardController extends Controller
                 'id' => $report->id,
                 'title' => $title,
                 'unit' => $report->unit_name ?: '—',
+                'creator' => $report->creator?->name ?: ($approval?->requester?->name ?: '—'),
                 'category' => $report->kategori_keluhan ?: '—',
                 'created_at' => $report->created_at?->format('d/m/Y'),
                 'status' => $approval?->status,
