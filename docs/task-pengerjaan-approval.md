@@ -49,7 +49,7 @@ Status: **SELESAI** — seluruh tahap di bawah sudah dikerjakan dan diverifikasi
 
 ### Tahap 4 — Blade
 - [x] `approvals/edit.blade.php`: konteks keluhan + prioritas, target go live, dan timeline dinamis (tanpa status tahap/realisasi).
-- [x] `approvals/show.blade.php`: halaman detail gabungan — daftar keluhan + lampiran, status/progres, timeline vertikal, note fundamental/alert, input status tahap, riwayat aksi, tombol Tindak Lanjut di kartu timeline.
+- [x] `approvals/show.blade.php`: halaman detail gabungan — daftar keluhan + lampiran, status/progres, timeline vertikal, note fundamental/alert, input status tahap, riwayat aksi, tombol Tindak Lanjut di kartu timeline. Pada layar lebar (`xl`), kartu detail (kiri) dan Timeline Tindak Lanjut (kanan) tampil bersebelahan; Riwayat Aksi penuh di bawah.
 - [x] `complaint-reports/partials/report-content.blade.php`: markup daftar keluhan + lampiran dipakai bersama detail gabungan dan detail pelaporan lama.
 - [x] `complaint-reports/show.blade.php` menjadi view sederhana untuk pelaporan lama tanpa approval; detail dengan approval diarahkan ke halaman gabungan.
 - [x] Komponen `components/approvals/action-modal.blade.php`: modal aksi Setujui/Minta Revisi/Tolak + alur status.

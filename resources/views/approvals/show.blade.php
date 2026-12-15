@@ -28,8 +28,8 @@
         : ($user->hasPermission('manage_complaint_reports') ? route('complaint-reports.index') : route('dashboard'));
 @endphp
 
-<div class="max-w-full mx-auto space-y-4">
-    <x-card>
+<div class="max-w-full mx-auto grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+    <x-card class="xl:col-span-5 min-w-0">
         <x-slot name="title">{{ $approval->complaintReport?->kategori_keluhan ? $approval->complaintReport->kategori_keluhan.' — ' : '' }}{{ \Illuminate\Support\Str::limit($approval->complaintReport?->keluhan ?? $approval->title, 90) }}</x-slot>
         <x-slot name="subtitle">#{{ $approval->id }} · Dilaporkan {{ $approval->created_at?->format('d/m/Y H:i') }}</x-slot>
         <x-slot name="actions">
@@ -45,7 +45,7 @@
             @endif
         </x-slot>
 
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-2 gap-4 text-sm">
             <div>
                 <div class="text-[11px] uppercase font-semibold text-gray-400">Unit</div>
                 <div class="font-semibold text-gray-800">{{ $approval->unit_name ?: '—' }}</div>
@@ -71,7 +71,7 @@
                     </div>
                 @endif
             </div>
-            <div class="md:col-span-2">
+            <div class="sm:col-span-2">
                 <div class="text-[11px] uppercase font-semibold text-gray-400">Progres Timeline</div>
                 <div class="mt-1 flex items-center gap-2">
                     <div class="h-2 flex-1 rounded-full bg-gray-200 overflow-hidden">
@@ -95,7 +95,7 @@
         @endif
     </x-card>
 
-    <x-card padding="false">
+    <x-card padding="false" class="xl:col-span-7 min-w-0">
         <x-slot name="title">Timeline Tindak Lanjut</x-slot>
         <x-slot name="subtitle">Tahapan penanganan keluhan beserta catatan fundamental/alert dan progresnya.</x-slot>
         <x-slot name="actions">
@@ -179,7 +179,7 @@
         @endif
     </x-card>
 
-    <x-card padding="false">
+    <x-card padding="false" class="xl:col-span-12">
         <x-slot name="title">Riwayat Aksi</x-slot>
         <x-slot name="subtitle">Jejak review dan keputusan persetujuan.</x-slot>
 
