@@ -1,10 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Persetujuan')
+@section('title', 'Detail Pelaporan & Persetujuan')
 
 @section('content')
 @php
     $user = auth()->user();
+    $complaintReport = $approval->complaintReport;
     $isOwner = (int) $approval->requester_id === (int) $user->id;
     $statusColor = match ($approval->status) {
         'draft' => 'bg-gray-100 text-gray-700',
@@ -21,6 +22,7 @@
     $days = $approval->daysToGoLive();
     // Pemilik keluhan atau pihak berwenang approve boleh mengelola timeline.
     $canManage = ($isOwner || $user->hasPermission('approve_approvals')) && $approval->isEditable();
+    $canEditReport = $complaintReport && $user->hasPermission('manage_complaint_reports');
     $backRoute = $user->hasPermission('view_all_complaint_reports')
         ? route('report-complaints.index')
         : ($user->hasPermission('manage_complaint_reports') ? route('complaint-reports.index') : route('dashboard'));
@@ -35,6 +37,12 @@
                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-gray-600 border border-gray-300 rounded-md bg-white hover:bg-gray-50">
                 <i class="bi bi-arrow-left"></i> Kembali
             </a>
+            @if($canEditReport)
+                <a href="{{ route('complaint-reports.edit', $complaintReport) }}"
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark">
+                    <i class="bi bi-pencil"></i> Edit Pelaporan
+                </a>
+            @endif
         </x-slot>
 
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
@@ -74,26 +82,9 @@
             </div>
         </div>
 
-        @if($approval->complaintReport)
-            <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-3">
-                <div class="flex items-start justify-between gap-2 mb-1">
-                    <div class="text-[11px] uppercase font-semibold text-gray-400">Keluhan yang diputuskan</div>
-                    <a href="{{ $user->hasPermission('manage_complaint_reports') ? route('complaint-reports.show', $approval->complaintReport) : route('report-complaints.show', $approval->complaintReport) }}" class="text-[11px] font-semibold text-sp-primary hover:underline whitespace-nowrap">
-                        <i class="bi bi-box-arrow-up-right"></i> Lihat pelaporan
-                    </a>
-                </div>
-                <div class="text-sm text-gray-800 whitespace-pre-line">{{ $approval->complaintReport->keluhan }}</div>
-
-                @if($approval->complaintReport->attachments->isNotEmpty())
-                    <div class="mt-2 flex flex-wrap gap-2">
-                        @foreach($approval->complaintReport->attachments as $att)
-                            <a href="{{ asset('storage/'.$att->file_path) }}" target="_blank"
-                               class="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-[11px] font-semibold text-sp-primary hover:bg-gray-50">
-                                <i class="bi bi-paperclip"></i> {{ \Illuminate\Support\Str::limit($att->file_name, 28) }}
-                            </a>
-                        @endforeach
-                    </div>
-                @endif
+        @if($complaintReport)
+            <div class="mt-4 border-t border-gray-100 pt-4">
+                @include('complaint-reports.partials.report-content', ['complaintReport' => $complaintReport])
             </div>
         @endif
 

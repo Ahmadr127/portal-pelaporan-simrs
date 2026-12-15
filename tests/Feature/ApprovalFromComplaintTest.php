@@ -452,4 +452,113 @@ class ApprovalFromComplaintTest extends TestCase
         $this->actingAs($outsider)->get(route('approvals.show', $approval))->assertForbidden();
         $this->actingAs($outsider)->get(route('report-complaints.index'))->assertForbidden();
     }
+
+    public function test_detail_pelaporan_diarahkan_ke_detail_gabungan(): void
+    {
+        $owner = $this->userWith(['manage_complaint_reports']);
+        $category = $this->category();
+
+        $this->actingAs($owner)->post(route('complaint-reports.store'), [
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Monitor ruang pendaftaran mati.',
+        ]);
+
+        $report = ComplaintReport::firstOrFail();
+        $approval = Approval::firstOrFail();
+
+        // Pemilik dengan permission pelaporan saja tetap bisa membuka detail gabungan.
+        $this->actingAs($owner)
+            ->get(route('complaint-reports.show', $report))
+            ->assertRedirect(route('approvals.show', $approval));
+
+        $this->actingAs($owner)->get(route('approvals.show', $approval))->assertOk();
+    }
+
+    public function test_pembaca_report_diarahkan_ke_detail_gabungan(): void
+    {
+        $owner = $this->userWith(['manage_complaint_reports']);
+        $reader = $this->userWith(['view_all_complaint_reports']);
+        $category = $this->category();
+
+        $this->actingAs($owner)->post(route('complaint-reports.store'), [
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Mouse ruang casemix rusak.',
+        ]);
+
+        $report = ComplaintReport::firstOrFail();
+        $approval = Approval::firstOrFail();
+
+        $this->actingAs($reader)
+            ->get(route('report-complaints.show', $report))
+            ->assertRedirect(route('approvals.show', $approval));
+
+        $this->actingAs($reader)
+            ->get(route('approvals.show', $approval))
+            ->assertOk()
+            ->assertSee('Detail Pelaporan &amp; Persetujuan', false)
+            ->assertSee('Mouse ruang casemix rusak.');
+    }
+
+    public function test_detail_gabungan_menampilkan_keluhan_lampiran_dan_timeline(): void
+    {
+        $owner = $this->userWith(['manage_complaint_reports']);
+        $category = $this->category();
+
+        $this->actingAs($owner)->post(route('complaint-reports.store'), [
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Aplikasi pendaftaran error saat jam sibuk.',
+        ]);
+
+        $report = ComplaintReport::firstOrFail();
+        $approval = Approval::firstOrFail();
+
+        $report->attachments()->create([
+            'file_path' => 'attachments/bukti-error.png',
+            'file_name' => 'bukti-error.png',
+            'mime_type' => 'image/png',
+            'file_size' => 2048,
+        ]);
+
+        $approval->timelines()->create([
+            'stage_name' => 'Analisa awal',
+            'sequence' => 1,
+            'status' => ApprovalTimeline::STATUS_IN_PROGRESS,
+            'note_type' => 'alert',
+            'note' => 'Perlu pengecekan log server.',
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('approvals.show', $approval))
+            ->assertOk()
+            ->assertSee('Daftar Keluhan')
+            ->assertSee('Aplikasi pendaftaran error saat jam sibuk.')
+            ->assertSee('Lampiran (1)')
+            ->assertSee('bukti-error.png')
+            ->assertSee('Timeline Tindak Lanjut')
+            ->assertSee('Analisa awal')
+            ->assertSee('Perlu pengecekan log server.')
+            ->assertSee('Tindak Lanjut');
+    }
+
+    public function test_detail_pelaporan_tanpa_approval_tetap_tampil(): void
+    {
+        $owner = $this->userWith(['manage_complaint_reports']);
+        $category = $this->category();
+
+        $report = ComplaintReport::create([
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Pelaporan lama tanpa approval.',
+            'created_by' => $owner->id,
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('complaint-reports.show', $report))
+            ->assertOk()
+            ->assertSee('Pelaporan lama tanpa approval.')
+            ->assertDontSee('Timeline Tindak Lanjut');
+    }
 }

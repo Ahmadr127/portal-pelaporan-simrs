@@ -49,12 +49,14 @@ Status: **SELESAI** — seluruh tahap di bawah sudah dikerjakan dan diverifikasi
 
 ### Tahap 4 — Blade
 - [x] `approvals/edit.blade.php`: konteks keluhan + prioritas, target go live, dan timeline dinamis (tanpa status tahap/realisasi).
-- [x] `approvals/show.blade.php`: keluhan asli + lampiran, timeline vertikal, note fundamental/alert, input status tahap, riwayat aksi, tombol Tindak Lanjut di kartu timeline.
+- [x] `approvals/show.blade.php`: halaman detail gabungan — daftar keluhan + lampiran, status/progres, timeline vertikal, note fundamental/alert, input status tahap, riwayat aksi, tombol Tindak Lanjut di kartu timeline.
+- [x] `complaint-reports/partials/report-content.blade.php`: markup daftar keluhan + lampiran dipakai bersama detail gabungan dan detail pelaporan lama.
+- [x] `complaint-reports/show.blade.php` menjadi view sederhana untuk pelaporan lama tanpa approval; detail dengan approval diarahkan ke halaman gabungan.
 - [x] Komponen `components/approvals/action-modal.blade.php`: modal aksi Setujui/Minta Revisi/Tolak + alur status.
 - [x] Komponen `components/approvals/form.blade.php`: tambah/hapus/naik/turun baris, tombol "Tambah Go Live", status/realisasi dipertahankan lewat hidden input.
 - [x] Tampilkan badge alert/peringatan untuk timeline terlambat atau note `alert`.
 - [x] `complaint-reports/create` & `edit`: disederhanakan menjadi satu keluhan per input.
-- [x] `complaint-reports/index` & `report`: kolom status approval, tahap/progres, target, aksi Detail + Persetujuan.
+- [x] `complaint-reports/index` & `report`: kolom status approval, tahap/progres, target, aksi Detail (detail gabungan) + Persetujuan (edit timeline).
 - [x] `approvals/index.blade.php` dihapus.
 - [x] Gunakan `x-card`, `x-table`, `x-searchable-select`, `x-chart` dan gaya teal yang konsisten.
 
@@ -77,16 +79,17 @@ Status: **SELESAI** — seluruh tahap di bawah sudah dikerjakan dan diverifikasi
 - [x] Skema `db_user` tidak diubah.
 
 ### Tahap 7 — Pengujian
-- [x] Feature test permanen `ApprovalFromComplaintTest` (16 skenario integrasi + permission).
+- [x] Feature test permanen `ApprovalFromComplaintTest` (20 skenario integrasi + permission).
 - [x] Verifikasi approval otomatis dibuat saat keluhan disimpan, dan tidak duplikat.
 - [x] Verifikasi alur status sampai `implementation` beserta riwayat.
 - [x] Verifikasi aturan timeline: tanpa Go Live ditolak, Go Live bukan terakhir ditolak, sync tambah/ubah/hapus benar.
 - [x] Verifikasi status tahap diubah dari halaman detail (termasuk penolakan non-pemilik).
 - [x] Verifikasi form edit tidak lagi memuat Realisasi Tanggal/Status Tahap.
 - [x] Verifikasi permission matrix: reviewer tidak bisa approve (403), approver tidak bisa review (403), tanpa permission 403, scoping own-vs-other benar.
-- [x] Verifikasi render halaman: dashboard, pelaporan, report, detail persetujuan, edit, keluhan (200).
+- [x] Verifikasi detail pelaporan dengan approval diarahkan ke detail gabungan; pembaca report juga diarahkan; pelaporan lama tanpa approval tetap dirender.
+- [x] Verifikasi render halaman: dashboard, pelaporan, report, detail gabungan (keluhan + lampiran + timeline), edit, keluhan (200).
 - [x] Verifikasi agregasi dashboard terisi dan zero-filled.
-- [x] `php artisan test` lulus (18 test, 63 assertion).
+- [x] `php artisan test` lulus (22 test, 83 assertion).
 - [x] Smoke test HTTP seluruh route GET utama: tidak ada error 5xx; pelaporan, roles, audit log, dan export tetap 200.
 - [x] Data keluhan lama (tanpa approval) tetap tampil dan bisa diexport.
 
@@ -94,7 +97,7 @@ Status: **SELESAI** — seluruh tahap di bawah sudah dikerjakan dan diverifikasi
 - [x] Update `docs/task-analisa-approval.md` dengan keputusan final.
 - [x] Update `docs/task-pengerjaan-approval.md` status checklist.
 - [x] `npm run build` (aset Vite terbaru).
-- [ ] Commit dengan pesan yang jelas.
+- [x] Commit dengan pesan yang jelas.
 
 ## 3. File yang Dikerjakan
 - `database/migrations/2026_12_14_000001_create_approvals_table.php` (3 tabel)
@@ -118,7 +121,8 @@ Status: **SELESAI** — seluruh tahap di bawah sudah dikerjakan dan diverifikasi
 - `resources/views/complaint-reports/index.blade.php` (status/tahap/target + aksi)
 - `resources/views/complaint-reports/report.blade.php` (semua pelaporan + aksi)
 - `resources/views/complaint-reports/partials/approval-meta.blade.php`
-- `resources/views/complaint-reports/show.blade.php` (panel status approval)
+- `resources/views/complaint-reports/partials/report-content.blade.php` (daftar keluhan + lampiran bersama)
+- `resources/views/complaint-reports/show.blade.php` (detail pelaporan lama tanpa approval)
 - `resources/views/dashboard.blade.php`
 - `routes/web.php`
 - `config/menu.php`
@@ -166,7 +170,8 @@ Catatan: `resources/views/approvals/create.blade.php` dan `resources/views/appro
 - Gunakan `db_user` sebagai sumber unit; jangan ubah skemanya.
 - Ikuti pola controller/service/view yang sudah ada.
 - Rebuild aset Vite sebelum verifikasi visual.
-- Detail persetujuan: `GET /approvals/{approval}`; edit timeline: `GET /approvals/{approval}/edit`.
+- Detail pelaporan & persetujuan (gabungan): `GET /approvals/{approval}`; edit timeline: `GET /approvals/{approval}/edit`.
+- `GET /complaint-reports/{report}` dan `GET /report-complaints/{report}` mengarahkan ke detail gabungan bila approval ada dan pengguna berhak membukanya; tanpa approval, view detail pelaporan lama yang dipakai.
 - Status tahap timeline diubah dari halaman detail melalui `POST /approvals/{approval}/timelines/{timeline}/status`.
 - Approval dibuat otomatis; tidak ada route `approvals.create`/`approvals.store`/`approvals.destroy`.
 - Edit timeline diizinkan untuk pemilik keluhan **atau** pemegang `approve_approvals`; submit hanya untuk pemilik.

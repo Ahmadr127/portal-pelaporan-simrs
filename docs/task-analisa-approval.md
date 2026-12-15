@@ -162,11 +162,11 @@ Catatan implementasi:
 ## 10. Asumsi dan Catatan Teknis
 - Approval selalu berasal dari keluhan; tidak ada route create/store manual.
 - Unit mengikuti unit keluhan; nama unit disimpan sebagai snapshot agar riwayat stabil.
-- Setiap timeline memiliki rencana dan realisasi tanggal.
+- Timeline menyimpan rencana tanggal; realisasi tanggal tidak lagi diinput dari UI (nilai lama dipertahankan).
 - Tahap terakhir wajib bernama Go Live (dideteksi case-insensitive: `go live` / `golive`).
 - Approval memiliki riwayat aksi dan tercatat di audit log.
 - Data approval dapat difilter per unit, tahun, status, prioritas, dan pencarian.
-- Detail persetujuan: `GET /approvals/{approval}`; edit: `GET /approvals/{approval}/edit`.
+- Detail pelaporan & persetujuan (gabungan): `GET /approvals/{approval}`; edit timeline: `GET /approvals/{approval}/edit`.
 - Reviewer/approver tanpa `view_all_approvals` tetap dapat membuka detail approval lewat `canViewAllApprovals()`.
 - Data lama berstatus `go_live` tetap ditampilkan; status tersebut tidak lagi dihasilkan oleh aksi baru.
 - Pelaporan lama tanpa approval harus tetap tampil dan bisa diekspor.
@@ -174,6 +174,9 @@ Catatan implementasi:
 - **Realisasi tanggal** tidak lagi diinput dari form edit dan tidak ditampilkan pada timeline detail; nilai lama tetap disimpan.
 - Aksi keputusan (Setujui/Minta Revisi/Tolak) berada dalam komponen modal terpisah `components/approvals/action-modal.blade.php`.
 - Tombol **Tindak Lanjut** (menuju edit timeline) diletakkan pada header kartu "Timeline Tindak Lanjut" di halaman detail.
+- Halaman detail persetujuan adalah **detail gabungan**: menampilkan daftar keluhan, lampiran, status/progres, timeline, riwayat, dan aksi keputusan dalam satu halaman.
+- Detail pelaporan (`complaint-reports.show` / `report-complaints.show`) **mengarahkan (redirect)** ke detail gabungan bila pengguna berhak membuka approval; pelaporan lama tanpa approval tetap dirender oleh view sederhana.
+- Markup daftar keluhan + lampiran dipakai bersama lewat `complaint-reports/partials/report-content.blade.php`.
 
 ## 11. Acceptance Criteria (Final — terpenuhi)
 - [x] Keluhan terhubung ke approval (satu keluhan = satu approval, unik).
@@ -184,7 +187,8 @@ Catatan implementasi:
 - [x] Tidak ada menu Approval terpisah; akses lewat halaman pelaporan.
 - [x] "Pelaporan Keluhan" menampilkan status approval, tahap/progres, target, aksi Detail + Persetujuan.
 - [x] "Report Pelaporan" menampilkan kolom pelapor, status/tahap/progres/target, aksi Detail + Persetujuan.
-- [x] Tombol **Persetujuan** membuka halaman edit timeline; **Detail** membuka detail persetujuan (termasuk timeline & progres).
+- [x] Tombol **Detail** membuka halaman detail gabungan (pelaporan + persetujuan); tombol **Persetujuan** membuka halaman edit timeline.
+- [x] Detail pelaporan diarahkan ke detail gabungan; pelaporan lama tanpa approval tetap tampil.
 - [x] Approval dapat diperbarui (prioritas, target, timeline) dengan validasi.
 - [x] Timeline dapat ditambah/diurutkan; tahap terakhir Go Live.
 - [x] Note fundamental/alert tersimpan dan tampil per timeline; tipe catatan opsional.
@@ -196,4 +200,4 @@ Catatan implementasi:
 - [x] Dashboard menampilkan milestone approval dan filter unit/tahun/status.
 - [x] Audit log mencatat create/update/delete approval dan timeline.
 - [x] Halaman responsif desktop/mobile.
-- [x] Test backend lulus (`ApprovalFromComplaintTest`, 16 test) plus smoke test halaman/route.
+- [x] Test backend lulus (`ApprovalFromComplaintTest`, 20 test; total 22 test) plus smoke test halaman/route.

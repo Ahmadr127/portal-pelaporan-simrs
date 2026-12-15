@@ -3,11 +3,6 @@
 @section('title', 'Persetujuan & Timeline')
 
 @section('content')
-@php
-    $reportRoute = auth()->user()->hasPermission('manage_complaint_reports')
-        ? route('complaint-reports.show', $approval->complaintReport)
-        : route('report-complaints.show', $approval->complaintReport);
-@endphp
 <div class="max-w-full mx-auto space-y-4">
     <x-card>
         <x-slot name="title">Persetujuan & Timeline</x-slot>
@@ -25,9 +20,6 @@
                 <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-500">
                     <span><i class="bi bi-building"></i> {{ $approval->complaintReport->unit_name ?: '—' }}</span>
                     <span><i class="bi bi-tag"></i> {{ $approval->complaintReport->kategori_keluhan ?: '—' }}</span>
-                    <a href="{{ $reportRoute }}" class="text-sp-primary font-semibold hover:underline">
-                        <i class="bi bi-box-arrow-up-right"></i> Lihat pelaporan
-                    </a>
                 </div>
             </div>
         @endif

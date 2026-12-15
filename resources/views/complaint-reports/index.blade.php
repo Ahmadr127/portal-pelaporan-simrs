@@ -97,7 +97,7 @@
 
                     <td class="px-4 py-2.5">
                         <div class="flex flex-wrap items-center gap-2">
-                            @if($ap && auth()->user()->canAccessApprovals())
+                            @if($ap)
                                 <a href="{{ route('approvals.show', $ap) }}" class="text-sp-primary hover:underline text-xs font-semibold">Detail</a>
                             @else
                                 <a href="{{ route('complaint-reports.show', $report) }}" class="text-sp-primary hover:underline text-xs font-semibold">Detail</a>

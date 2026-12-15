@@ -272,7 +272,28 @@ class ComplaintReportController extends Controller
     {
         $complaintReport->load(['creator.role', 'category', 'items.category', 'attachments', 'approval']);
 
+        // Detail pelaporan dan detail persetujuan digabung menjadi satu halaman.
+        if ($this->canOpenApprovalDetail($complaintReport)) {
+            return redirect()->route('approvals.show', $complaintReport->approval);
+        }
+
         return view('complaint-reports.show', compact('complaintReport'));
+    }
+
+    /**
+     * Apakah pengguna boleh membuka detail persetujuan untuk pelaporan ini.
+     */
+    private function canOpenApprovalDetail(ComplaintReport $report): bool
+    {
+        if (! $report->approval) {
+            return false;
+        }
+
+        $user = auth()->user();
+
+        return (int) $report->created_by === (int) $user->id
+            || $user->canViewAllApprovals()
+            || $user->hasPermission('view_all_complaint_reports');
     }
 
     public function edit(ComplaintReport $complaintReport)

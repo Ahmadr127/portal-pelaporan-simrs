@@ -100,8 +100,9 @@ Route::middleware('auth')->group(function () {
         Route::post('approvals/{approval}/timelines/{timeline}/status', [ApprovalController::class, 'updateTimelineStatus'])->name('approvals.timelines.status');
     });
 
-    // Detail persetujuan: pemegang permission approval atau pembaca seluruh pelaporan
-    Route::middleware('permission:manage_approvals|view_all_approvals|review_approvals|approve_approvals|view_all_complaint_reports')->group(function () {
+    // Detail persetujuan (halaman detail gabungan): pemilik pelaporan, pemegang
+    // permission approval, atau pembaca seluruh pelaporan.
+    Route::middleware('permission:manage_complaint_reports|manage_approvals|view_all_approvals|review_approvals|approve_approvals|view_all_complaint_reports')->group(function () {
         Route::get('approvals/{approval}', [ApprovalController::class, 'show'])->name('approvals.show');
     });
 
