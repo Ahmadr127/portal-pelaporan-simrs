@@ -252,21 +252,21 @@ class DashboardController extends Controller
         if ($zoom === 'year') {
             $start = $anchor->copy()->startOfYear();
             $end = $anchor->copy()->endOfYear();
-            $cellWidth = 28;
+            $cellWidth = 36;
             $prev = $start->copy()->subYear()->startOfYear();
             $next = $start->copy()->addYear()->startOfYear();
             $label = 'Tahun '.$start->year;
         } elseif ($zoom === 'week') {
             $start = $anchor->copy()->startOfWeek(Carbon::MONDAY);
             $end = $start->copy()->addDays(6);
-            $cellWidth = 132;
+            $cellWidth = 160;
             $prev = $start->copy()->subWeek();
             $next = $start->copy()->addWeek();
             $label = $start->format('d/m/Y').' – '.$end->format('d/m/Y');
         } else {
             $start = $anchor->copy()->startOfMonth();
             $end = $anchor->copy()->endOfMonth();
-            $cellWidth = 44;
+            $cellWidth = 96;
             $prev = $start->copy()->subMonthNoOverflow()->startOfMonth();
             $next = $start->copy()->addMonthNoOverflow()->startOfMonth();
             $label = $monthNames[$start->month - 1].' '.$start->year;

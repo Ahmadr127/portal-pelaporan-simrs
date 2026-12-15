@@ -4,17 +4,17 @@
 
 @section('content')
 <div class="space-y-5">
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         @foreach($stats as $stat)
-            <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-4">
+            <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
                 <div class="flex items-start justify-between">
                     <div class="min-w-0">
                         <div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">{{ $stat['label'] }}</div>
-                        <div class="text-2xl font-bold text-sp-navy mt-1">{{ number_format($stat['value'], 0, ',', '.') }}</div>
+                        <div class="text-3xl font-bold text-sp-navy mt-1">{{ number_format($stat['value'], 0, ',', '.') }}</div>
                         <div class="text-[11px] text-gray-400 mt-0.5">{{ $stat['hint'] }}</div>
                     </div>
-                    <div class="w-9 h-9 {{ $stat['color'] }} rounded-lg flex items-center justify-center text-white flex-shrink-0">
-                        <i class="bi {{ $stat['icon'] }}"></i>
+                    <div class="w-11 h-11 {{ $stat['color'] }} rounded-lg flex items-center justify-center text-white flex-shrink-0">
+                        <i class="bi {{ $stat['icon'] }} text-lg"></i>
                     </div>
                 </div>
             </div>

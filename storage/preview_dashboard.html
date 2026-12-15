@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="gEPpo3hdNwM2xIBtag4KR7Ca0TVkKP4qqIAkjdfV">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="file:///C:/programming/portal-pelaporan-simrs/public/build/assets/app-8oe5AdKB.css"><script type="module" src="file:///C:/programming/portal-pelaporan-simrs/public/build/assets/app-DMDC9mNv.js"></script>    <link rel="icon" type="image/x-icon" href="http://localhost/images/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    </noscript>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    </noscript>
+    
+    <link rel="stylesheet" href="http://localhost/css/sidebar.css">
+    
+    <script src="http://localhost/js/sidebar.js"></script>
+</head>
+<body class="bg-gray-100 overflow-x-hidden h-screen">
+ 
+    <div x-data="sidebarComponent()" x-init="init()" class="h-full flex overflow-x-hidden">
+        
+        <div class="sidebar fixed inset-y-0 left-0 z-50 bg-white flex flex-col h-screen lg:static lg:inset-0"
+             :class="{ 'mobile-open': mobileOpen }">
+            
+            <div class="sidebar-header flex items-center justify-between px-6 pt-6 pb-3 border-b border-gray-100 flex-shrink-0">
+                <div class="flex items-center gap-2 overflow-hidden">
+                    <img src="http://localhost/images/logo.png" alt="Logo" class="sidebar-brand-logo h-[1.875rem] w-auto object-contain flex-shrink-0">
+                    <span class="sidebar-text sidebar-brand-text truncate">Report SIMRS</span>
+                </div>
+            </div>
+            <nav class="flex-1 overflow-y-auto sidebar-scroll px-6 pt-6">
+                
+                                                                                                                                                                                                <p class="sidebar-title">Pelaporan</p>
+
+                                                                                    <div class="mb-1">
+                                    <a href="http://localhost/complaint-reports" 
+                                       class="sidebar-link " 
+                                       title="Pelaporan Keluhan">
+                                        <i class="bi bi-clipboard2-pulse-fill sidebar-icon"></i>
+                                        <span class="sidebar-text">Pelaporan Keluhan</span>
+                                    </a>
+                                </div>
+                                                                                                                                                            </nav>
+        </div>
+
+        <div class="flex-1 flex flex-col lg:ml-0 overflow-x-hidden max-w-full h-full">
+            <header class="bg-white shadow-sm border-b border-gray-200">
+                <div class="flex items-center justify-between h-14 px-4">
+                    <div class="flex items-center space-x-4">
+                        <button @click="toggle()" 
+                                class="p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50" 
+                                :title="getToggleTitle()">
+                            <i class="fas text-lg lg:hidden" :class="mobileOpen ? 'fa-xmark' : 'fa-bars'"></i>
+                            <i class="fas text-lg hidden lg:inline" :class="isCollapsed ? 'fa-angles-right' : 'fa-angles-left'"></i>
+                        </button>
+                        
+                        <div class="hidden sm:block">
+                            <h2 class="text-xl font-extrabold text-sp-navy">Dashboard</h2>
+                            <p class="text-sm text-gray-500">Sistem</p>
+                        </div>
+                        
+                        <div class="sm:hidden">
+                            <h2 class="text-lg font-extrabold text-sp-navy">Dashboard</h2>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-3">
+                        <div class="relative" x-data="{ open: false }" @click.away="open = false">
+                            <button @click="open = !open" class="flex items-center space-x-2 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50">
+                                <div class="w-8 h-8 bg-sp-primary rounded-full flex items-center justify-center">
+                                    <i class="fas fa-user text-sm text-white"></i>
+                                </div>
+                                <div class="text-left hidden sm:block">
+                                    <div class="text-sm font-medium text-gray-700">Administrator</div>
+                                </div>
+                                <i class="fas fa-chevron-down text-xs text-gray-400 transition-transform duration-200" :class="{ 'rotate-180': open }"></i>
+                            </button>
+                            
+                            <div x-show="open" 
+                                 x-transition:enter="transition ease-out duration-100"
+                                 x-transition:enter-start="opacity-0 scale-95"
+                                 x-transition:enter-end="opacity-100 scale-100"
+                                 x-transition:leave="transition ease-in duration-75"
+                                 x-transition:leave-start="opacity-100 scale-100"
+                                 x-transition:leave-end="opacity-0 scale-95"
+                                 class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50"
+                                 x-cloak>
+                                
+                                <div class="py-1">
+                                    
+                                    <a href="http://localhost/profile" class="flex items-center px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+                                        <i class="fas fa-user-circle w-4 h-4 mr-2 text-gray-400"></i>
+                                        Profil
+                                    </a>
+                                    
+                                    <div class="border-t border-gray-100 my-1"></div>
+                                    
+                                    <form method="POST" action="http://localhost/logout" class="block">
+                                        <input type="hidden" name="_token" value="gEPpo3hdNwM2xIBtag4KR7Ca0TVkKP4qqIAkjdfV" autocomplete="off">                                        <button type="submit" 
+                                                class="flex items-center w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                                                onclick="return confirm('Apakah Anda yakin ingin keluar?')">
+                                            <i class="fas fa-sign-out-alt w-4 h-4 mr-2"></i>
+                                            Logout
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 bg-gray-50 overflow-y-auto overflow-x-hidden max-w-full">
+                <div class="space-y-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+                <div class="flex items-start justify-between">
+                    <div class="min-w-0">
+                        <div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Approval</div>
+                        <div class="text-3xl font-bold text-sp-navy mt-1">5</div>
+                        <div class="text-[11px] text-gray-400 mt-0.5">Seluruh keluhan</div>
+                    </div>
+                    <div class="w-11 h-11 bg-sp-primary rounded-lg flex items-center justify-center text-white flex-shrink-0">
+                        <i class="bi bi-clipboard-check text-lg"></i>
+                    </div>
+                </div>
+            </div>
+                    <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+                <div class="flex items-start justify-between">
+                    <div class="min-w-0">
+                        <div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Dalam Review</div>
+                        <div class="text-3xl font-bold text-sp-navy mt-1">2</div>
+                        <div class="text-[11px] text-gray-400 mt-0.5">Menunggu keputusan</div>
+                    </div>
+                    <div class="w-11 h-11 bg-blue-500 rounded-lg flex items-center justify-center text-white flex-shrink-0">
+                        <i class="bi bi-search text-lg"></i>
+                    </div>
+                </div>
+            </div>
+                    <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+                <div class="flex items-start justify-between">
+                    <div class="min-w-0">
+                        <div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Disetujui</div>
+                        <div class="text-3xl font-bold text-sp-navy mt-1">0</div>
+                        <div class="text-[11px] text-gray-400 mt-0.5">Menunggu implementasi</div>
+                    </div>
+                    <div class="w-11 h-11 bg-emerald-500 rounded-lg flex items-center justify-center text-white flex-shrink-0">
+                        <i class="bi bi-check2-circle text-lg"></i>
+                    </div>
+                </div>
+            </div>
+                    <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+                <div class="flex items-start justify-between">
+                    <div class="min-w-0">
+                        <div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Implementasi</div>
+                        <div class="text-3xl font-bold text-sp-navy mt-1">2</div>
+                        <div class="text-[11px] text-gray-400 mt-0.5">Sedang ditindaklanjuti</div>
+                    </div>
+                    <div class="w-11 h-11 bg-indigo-500 rounded-lg flex items-center justify-center text-white flex-shrink-0">
+                        <i class="bi bi-gear-fill text-lg"></i>
+                    </div>
+                </div>
+            </div>
+            </div>
+
+    <div class="space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <div>
+                <h3 class="text-base font-bold text-sp-navy">Timeline Pelaporan &amp; Tindak Lanjut</h3>
+                <p class="text-xs text-gray-500 mt-0.5">
+                    Gantt Chart jadwal pelaporan, tahapan tindak lanjut, dan target Go Live tahun 2026.
+                                                        </p>
+            </div>
+            <form method="GET" class="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="gantt_zoom" value="month">
+                <input type="hidden" name="gantt_date" value="2026-12-15">
+                <label for="dashboard-search" class="text-xs font-semibold text-gray-600">Cari</label>
+                <div class="relative">
+                    <i class="bi bi-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-gray-400"></i>
+                    <input id="dashboard-search" type="search" name="q" value=""
+                           placeholder="Keluhan, unit, pembuat…"
+                           class="w-52 pl-7 pr-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+                </div>
+                <button type="submit"
+                        class="inline-flex h-[34px] w-9 items-center justify-center text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark"
+                        title="Cari">
+                    <i class="bi bi-search text-[12px]"></i>
+                </button>
+                                <label for="dashboard-unit" class="text-xs font-semibold text-gray-600">Unit</label>
+                <select id="dashboard-unit" name="unit_id" onchange="this.form.submit()"
+                        class="px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white max-w-[220px] focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+                    <option value="">Semua Unit</option>
+                                                                <option value="1" >
+                            Administrator (UNIT001)
+                        </option>
+                                            <option value="40" >
+                            Akuntansi (UNIT040)
+                        </option>
+                                            <option value="37" >
+                            AO &amp; Call center (UNIT037)
+                        </option>
+                                            <option value="52" >
+                            AR (UNIT052)
+                        </option>
+                                            <option value="26" >
+                            Casemix (UNIT026)
+                        </option>
+                                            <option value="39" >
+                            CSSD (UNIT039)
+                        </option>
+                                            <option value="32" >
+                            Dokter jaga (UNIT032)
+                        </option>
+                                            <option value="49" >
+                            Duty officer (UNIT049)
+                        </option>
+                                            <option value="21" >
+                            Farmasi (UNIT021)
+                        </option>
+                                            <option value="3" >
+                            Gizi (UNIT003)
+                        </option>
+                                            <option value="33" >
+                            Hemodialisa (UNIT033)
+                        </option>
+                                            <option value="53" >
+                            Humas &amp; CC (UNIT053)
+                        </option>
+                                            <option value="17" >
+                            ICU (UNIT017)
+                        </option>
+                                            <option value="18" >
+                            Instalasi gawat darurat (UNIT018)
+                        </option>
+                                            <option value="42" >
+                            Instalasi kamar operasi (UNIT042)
+                        </option>
+                                            <option value="6" >
+                            IPSRS (UNIT006)
+                        </option>
+                                            <option value="23" >
+                            IT (UNIT023)
+                        </option>
+                                            <option value="44" >
+                            Kamar bersalin (UNIT044)
+                        </option>
+                                            <option value="27" >
+                            Kamar operasi (UNIT027)
+                        </option>
+                                            <option value="30" >
+                            Kasir &amp; Pentarifan (UNIT030)
+                        </option>
+                                            <option value="50" >
+                            Keperawatan (UNIT050)
+                        </option>
+                                            <option value="46" >
+                            Kesehatan lingkungan (UNIT046)
+                        </option>
+                                            <option value="43" >
+                            Keuangan (UNIT043)
+                        </option>
+                                            <option value="19" >
+                            KTKA (UNIT019)
+                        </option>
+                                            <option value="8" >
+                            Laboratorium (UNIT008)
+                        </option>
+                                            <option value="51" >
+                            Laundry (UNIT051)
+                        </option>
+                                            <option value="47" >
+                            Legal (UNIT047)
+                        </option>
+                                            <option value="48" >
+                            Logistik umum (UNIT048)
+                        </option>
+                                            <option value="31" >
+                            Maintenance (UNIT031)
+                        </option>
+                                            <option value="20" >
+                            Marketing (UNIT020)
+                        </option>
+                                            <option value="25" >
+                            MPP (UNIT025)
+                        </option>
+                                            <option value="2" >
+                            Mutu (UNIT002)
+                        </option>
+                                            <option value="22" >
+                            NICU &amp; PICU (UNIT022)
+                        </option>
+                                            <option value="10" >
+                            NS 1 (UNIT010)
+                        </option>
+                                            <option value="11" >
+                            NS 2 (UNIT011)
+                        </option>
+                                            <option value="12" >
+                            NS 3 (UNIT012)
+                        </option>
+                                            <option value="13" >
+                            NS 4 (UNIT013)
+                        </option>
+                                            <option value="14" >
+                            NS 6 (UNIT014)
+                        </option>
+                                            <option value="15" >
+                            NS 7 (UNIT015)
+                        </option>
+                                            <option value="16" >
+                            NS 8 (UNIT016)
+                        </option>
+                                            <option value="28" >
+                            Pengadaan (UNIT028)
+                        </option>
+                                            <option value="38" >
+                            Perinatologi (UNIT038)
+                        </option>
+                                            <option value="35" >
+                            PPI (UNIT035)
+                        </option>
+                                            <option value="34" >
+                            Radiologi (UNIT034)
+                        </option>
+                                            <option value="45" >
+                            Rawat inap (UNIT045)
+                        </option>
+                                            <option value="7" >
+                            Rawat jalan (UNIT007)
+                        </option>
+                                            <option value="29" >
+                            Rehabilitasi Medik &amp; KTKA (UNIT029)
+                        </option>
+                                            <option value="41" >
+                            Rekam medis (UNIT041)
+                        </option>
+                                            <option value="55" >
+                            Ruang Intensif (UNIT055)
+                        </option>
+                                            <option value="4" >
+                            Rumah Tangga &amp; K3RS (UNIT004)
+                        </option>
+                                            <option value="54" >
+                            Sales &amp; Digital Marketing (UNIT054)
+                        </option>
+                                            <option value="36" >
+                            SDM (UNIT036)
+                        </option>
+                                            <option value="24" >
+                            Sekretariat (UNIT024)
+                        </option>
+                                            <option value="9" >
+                            Transportasi &amp; kurir (UNIT009)
+                        </option>
+                                            <option value="5" >
+                            Umum &amp; Outsource (UNIT005)
+                        </option>
+                                    </select>
+                <label for="dashboard-year" class="text-xs font-semibold text-gray-600">Tahun</label>
+                <select id="dashboard-year" name="year" onchange="this.form.submit()"
+                        class="px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+                                            <option value="2026" selected>2026</option>
+                                    </select>
+                <noscript>
+                    <button type="submit" class="px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark">Terapkan</button>
+                </noscript>
+            </form>
+        </div>
+
+        <div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+    
+    <div >
+        <div x-data="ganttChart()" class="relative">
+    
+    <div class="border-b border-gray-100 bg-gray-50/70">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 sm:flex-nowrap">
+            <div class="flex shrink-0 items-center gap-1.5">
+                <a href="http://localhost/dashboard?year=2026&amp;gantt_zoom=month&amp;gantt_date=2026-11-01"
+                   class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 hover:text-sp-primary"
+                   title="Periode sebelumnya">
+                    <i class="bi bi-chevron-left text-[11px]"></i>
+                </a>
+                <a href="http://localhost/dashboard?year=2026&amp;gantt_zoom=month&amp;gantt_date=2026-12-15"
+                   class="inline-flex h-7 items-center rounded-md border border-gray-300 bg-white px-2.5 text-[11px] font-semibold text-gray-600 hover:bg-gray-50 hover:text-sp-primary">
+                    Hari Ini
+                </a>
+                <a href="http://localhost/dashboard?year=2027&amp;gantt_zoom=month&amp;gantt_date=2027-01-01"
+                   class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 hover:text-sp-primary"
+                   title="Periode berikutnya">
+                    <i class="bi bi-chevron-right text-[11px]"></i>
+                </a>
+            </div>
+
+            <div class="min-w-0 flex-1 truncate text-center text-[11px] font-semibold text-gray-500">
+                                    
+                    31 hari
+                            </div>
+
+            <div class="inline-flex shrink-0 rounded-lg border border-gray-200 bg-white p-0.5 shadow-sm">
+                                    <a href="http://localhost/dashboard?year=2026&amp;gantt_zoom=year&amp;gantt_date=2026-12-15"
+                       class="rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors text-gray-500 hover:text-sp-primary">
+                        Tahun
+                    </a>
+                                    <a href="http://localhost/dashboard?year=2026&amp;gantt_zoom=month&amp;gantt_date=2026-12-15"
+                       class="rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors bg-sp-primary text-white shadow-sm">
+                        Bulan
+                    </a>
+                                    <a href="http://localhost/dashboard?year=2026&amp;gantt_zoom=week&amp;gantt_date=2026-12-15"
+                       class="rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors text-gray-500 hover:text-sp-primary">
+                        Minggu
+                    </a>
+                            </div>
+        </div>
+    </div>
+
+    <div class="relative max-h-[70vh] overflow-auto" data-gantt-scroller x-ref="ganttScroller">
+        <div class="min-w-max">
+            
+            <div class="sticky top-0 z-30 flex border-b border-gray-200 bg-white">
+                <div class="sticky left-0 z-40 flex w-[26rem] shrink-0 flex-col justify-center border-r border-gray-200 bg-white px-4 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]" data-gantt-left-panel>
+                    <span class="text-[11px] font-bold uppercase tracking-wide text-gray-500">Pelaporan / Tahap</span>
+                </div>
+
+                <div class="shrink-0 self-center bg-white" style="width: 2976px;">
+                    <div class="grid" style="grid-template-columns: repeat(31, 96px);">
+                                                    <div class="flex h-7 items-center justify-center border-r border-b border-gray-100 bg-gray-50/70 px-1 text-center text-[10px] font-bold text-sp-navy"
+                                 style="grid-column: span 31;">
+                                Desember 2026
+                            </div>
+                                            </div>
+
+                    
+                    <div class="grid" style="grid-template-columns: repeat(31, 96px);">
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>1</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>2</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>3</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>4</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        bg-gray-50/80 text-gray-400
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>5</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        bg-gray-50/80 text-gray-400
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>6</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>7</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>8</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>9</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>10</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>11</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        bg-gray-50/80 text-gray-400
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>12</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        bg-gray-50/80 text-gray-400
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>13</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>14</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        bg-amber-50 font-bold text-amber-700"
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>15</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>16</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>17</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>18</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        bg-gray-50/80 text-gray-400
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>19</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        bg-gray-50/80 text-gray-400
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>20</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>21</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>22</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>23</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>24</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>25</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        bg-gray-50/80 text-gray-400
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>26</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        bg-gray-50/80 text-gray-400
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>27</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>28</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>29</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>30</span>
+                                                            </div>
+                                                    <div class="flex h-8 flex-col items-center justify-center text-[9px] leading-tight
+                                        text-gray-500
+                                        "
+                                 style="background-image: linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px);">
+                                                                    <span>31</span>
+                                                            </div>
+                                            </div>
+                </div>
+            </div>
+
+                                            <div x-data="{ open: true }" class="gantt-group">
+                    
+                    <div class="flex border-b border-gray-100 bg-white hover:bg-gray-50/60">
+                        <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-white px-3 py-2.5 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] cursor-pointer"
+                                                              @click="scrollToDate(2304)"
+                                 title="Klik untuk melihat tanggal di timeline"
+                             >
+                            <div class="flex items-start gap-2">
+                                                                    <button type="button"
+                                            @click.stop="open = !open"
+                                            :aria-expanded="open.toString()"
+                                            class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-gray-200 bg-white text-gray-500 transition-colors hover:border-sp-primary hover:text-sp-primary"
+                                            title="Buka/tutup tahapan">
+                                        <i class="bi bi-chevron-down text-[10px] transition-transform" :class="open ? '' : '-rotate-90'"></i>
+                                    </button>
+                                
+                                <div class="min-w-0 flex-1">
+                                    
+                                                                            <a href="http://localhost/approvals/112"
+                                           @click.stop
+                                           class="line-clamp-2 text-[13px] font-bold leading-snug text-sp-navy hover:text-sp-primary hover:underline"
+                                           title="Printer kasir error">
+                                            Printer kasir error
+                                        </a>
+                                    
+                                    
+                                    <div class="mt-1.5 flex min-w-0 items-center justify-end gap-x-2 text-[10px] leading-snug">
+                                        <span class="inline-flex min-w-0 items-center gap-1 text-gray-400">
+                                            <i class="bi bi-building text-[9px]"></i>
+                                            <span class="truncate">Instalasi Farmasi</span>
+                                        </span>
+
+                                        <span class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full bg-gray-50 py-0.5 pl-0.5 pr-2 text-gray-600 ring-1 ring-gray-200/70">
+                                            <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sp-primary/10 text-[8px] font-bold uppercase leading-none text-sp-primary">
+                                                A
+                                            </span>
+                                            <span class="truncate font-medium">Administrator</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="relative min-h-16 shrink-0 self-stretch" style="width: 2976px; background-image: repeating-linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 96px), linear-gradient(to right, transparent 0px 96px, transparent 96px 192px, transparent 192px 288px, transparent 288px 384px, rgba(148, 163, 184, 0.10) 384px 480px, rgba(148, 163, 184, 0.10) 480px 576px, transparent 576px 672px, transparent 672px 768px, transparent 768px 864px, transparent 864px 960px, transparent 960px 1056px, rgba(148, 163, 184, 0.10) 1056px 1152px, rgba(148, 163, 184, 0.10) 1152px 1248px, transparent 1248px 1344px, transparent 1344px 1440px, transparent 1440px 1536px, transparent 1536px 1632px, transparent 1632px 1728px, rgba(148, 163, 184, 0.10) 1728px 1824px, rgba(148, 163, 184, 0.10) 1824px 1920px, transparent 1920px 2016px, transparent 2016px 2112px, transparent 2112px 2208px, transparent 2208px 2304px, transparent 2304px 2400px, rgba(148, 163, 184, 0.10) 2400px 2496px, rgba(148, 163, 184, 0.10) 2496px 2592px, transparent 2592px 2688px, transparent 2688px 2784px, transparent 2784px 2880px, transparent 2880px 2976px);">
+                                                            <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                     style="left: 1392px;"
+                                     title="Hari ini"></div>
+                            
+                            
+                                                                                                                                <a href="http://localhost/approvals/112"
+                                       class="group absolute top-1/2 z-10 flex h-6 -translate-y-1/2 items-center justify-center rounded-md border border-dashed border-sp-primary bg-sp-primary/15 transition-colors hover:bg-sp-primary/25"
+                                       style="left: 2304px; width: 96px;"
+                                       data-tooltip="{&quot;report&quot;:&quot;Printer kasir error&quot;,&quot;stage&quot;:&quot;Target Go Live&quot;,&quot;status&quot;:&quot;Target&quot;,&quot;start&quot;:&quot;—&quot;,&quot;end&quot;:&quot;—&quot;,&quot;target&quot;:&quot;25\/12\/2026&quot;,&quot;note&quot;:&quot;Target Go Live approval&quot;,&quot;overdue&quot;:false}"
+                                       @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                       @mouseleave="hideTooltip()"
+                                       @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                       @blur="hideTooltip()"
+                                       aria-label="Target Go Live: 25/12/2026">
+                                                                                    <span class="pointer-events-none truncate px-1 text-[9px] font-bold leading-tight text-sp-primary">
+                                                25/12/2026
+                                            </span>
+                                                                            </a>
+                                                                                    </div>
+                    </div>
+
+                    
+                                            <div x-show="open">
+                                                                                            <div class="flex border-b border-gray-100 bg-gray-50/40 hover:bg-gray-50">
+                                    <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] cursor-pointer"
+                                                                                      @click="scrollToDate(0)"
+                                             title="Klik untuk melihat tanggal tahap di timeline"
+                                         >
+                                        <div class="flex items-center gap-2 pl-7">
+                                            
+                                            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                                                <i class="bi bi-check-circle-fill text-[13px] text-emerald-500"></i>
+                                            </span>
+
+                                            <span class="min-w-0 flex-1 truncate text-[11px] font-semibold leading-snug text-gray-700" title="Analisa">
+                                                Analisa
+                                            </span>
+
+                                            
+                                                                                        
+                                            <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                                                <span class="inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold bg-emerald-50 text-emerald-700 border-emerald-200">
+                                                    Selesai
+                                                </span>
+                                                
+                                                                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="relative min-h-10 shrink-0 self-stretch" style="width: 2976px; background-image: repeating-linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 96px), linear-gradient(to right, transparent 0px 96px, transparent 96px 192px, transparent 192px 288px, transparent 288px 384px, rgba(148, 163, 184, 0.10) 384px 480px, rgba(148, 163, 184, 0.10) 480px 576px, transparent 576px 672px, transparent 672px 768px, transparent 768px 864px, transparent 864px 960px, transparent 960px 1056px, rgba(148, 163, 184, 0.10) 1056px 1152px, rgba(148, 163, 184, 0.10) 1152px 1248px, transparent 1248px 1344px, transparent 1344px 1440px, transparent 1440px 1536px, transparent 1536px 1632px, transparent 1632px 1728px, rgba(148, 163, 184, 0.10) 1728px 1824px, rgba(148, 163, 184, 0.10) 1824px 1920px, transparent 1920px 2016px, transparent 2016px 2112px, transparent 2112px 2208px, transparent 2208px 2304px, transparent 2304px 2400px, rgba(148, 163, 184, 0.10) 2400px 2496px, rgba(148, 163, 184, 0.10) 2496px 2592px, transparent 2592px 2688px, transparent 2688px 2784px, transparent 2784px 2880px, transparent 2880px 2976px);">
+                                                                                    <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                                 style="left: 1392px;"></div>
+                                        
+                                                                                                                                                                                                                                        <a href="http://localhost/approvals/112"
+                                                       class="group absolute top-1/2 z-10 -translate-y-1/2"
+                                                       style="left: 0px; width: 480px;"
+                                                       data-tooltip="{&quot;report&quot;:&quot;Printer kasir error&quot;,&quot;stage&quot;:&quot;Analisa&quot;,&quot;status&quot;:&quot;Selesai&quot;,&quot;start&quot;:&quot;01\/12\/2026&quot;,&quot;end&quot;:&quot;05\/12\/2026&quot;,&quot;target&quot;:&quot;25\/12\/2026&quot;,&quot;note&quot;:&quot;&quot;,&quot;overdue&quot;:false}"
+                                                       @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @mouseleave="hideTooltip()"
+                                                       @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @blur="hideTooltip()"
+                                                       aria-label="Analisa · Selesai · 01/12/2026 – 05/12/2026">
+                                                        <span class="flex h-6 items-center overflow-hidden rounded-md border shadow-sm transition-all group-hover:brightness-105
+                                                                    bg-emerald-500 border-emerald-600
+                                                                    
+                                                                    
+                                                                    ">
+                                                                                                                            <span class="truncate px-2 text-[9px] font-bold uppercase tracking-wide text-white/95">
+                                                                    Analisa
+                                                                </span>
+                                                                                                                    </span>
+                                                                                                            </a>
+                                                                                                                                                                        </div>
+                                </div>
+                                                                                            <div class="flex border-b border-gray-100 bg-gray-50/40 hover:bg-gray-50">
+                                    <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] cursor-pointer"
+                                                                                      @click="scrollToDate(1344)"
+                                             title="Klik untuk melihat tanggal tahap di timeline"
+                                         >
+                                        <div class="flex items-center gap-2 pl-7">
+                                            
+                                            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                                                <i class="bi bi-arrow-repeat text-[13px] text-blue-500"></i>
+                                            </span>
+
+                                            <span class="min-w-0 flex-1 truncate text-[11px] font-semibold leading-snug text-gray-700" title="Uji Coba">
+                                                Uji Coba
+                                            </span>
+
+                                            
+                                                                                                                                        <i class="bi bi-exclamation-triangle-fill shrink-0 text-[10px] text-red-500" title="Melewati rencana"></i>
+                                            
+                                            <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                                                <span class="inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold bg-blue-50 text-blue-700 border-blue-200">
+                                                    Berjalan
+                                                </span>
+                                                
+                                                                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="relative min-h-10 shrink-0 self-stretch" style="width: 2976px; background-image: repeating-linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 96px), linear-gradient(to right, transparent 0px 96px, transparent 96px 192px, transparent 192px 288px, transparent 288px 384px, rgba(148, 163, 184, 0.10) 384px 480px, rgba(148, 163, 184, 0.10) 480px 576px, transparent 576px 672px, transparent 672px 768px, transparent 768px 864px, transparent 864px 960px, transparent 960px 1056px, rgba(148, 163, 184, 0.10) 1056px 1152px, rgba(148, 163, 184, 0.10) 1152px 1248px, transparent 1248px 1344px, transparent 1344px 1440px, transparent 1440px 1536px, transparent 1536px 1632px, transparent 1632px 1728px, rgba(148, 163, 184, 0.10) 1728px 1824px, rgba(148, 163, 184, 0.10) 1824px 1920px, transparent 1920px 2016px, transparent 2016px 2112px, transparent 2112px 2208px, transparent 2208px 2304px, transparent 2304px 2400px, rgba(148, 163, 184, 0.10) 2400px 2496px, rgba(148, 163, 184, 0.10) 2496px 2592px, transparent 2592px 2688px, transparent 2688px 2784px, transparent 2784px 2880px, transparent 2880px 2976px);">
+                                                                                    <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                                 style="left: 1392px;"></div>
+                                        
+                                                                                                                                                                                                                                        <a href="http://localhost/approvals/112"
+                                                       class="group absolute top-1/2 z-10 flex h-6 -translate-y-1/2 items-center justify-center rounded-md border shadow-sm transition-all hover:brightness-105
+                                                                  bg-blue-500 border-blue-600
+                                                                  ring-2 ring-red-500 ring-offset-1"
+                                                       style="left: 1344px; width: 96px;"
+                                                       data-tooltip="{&quot;report&quot;:&quot;Printer kasir error&quot;,&quot;stage&quot;:&quot;Uji Coba&quot;,&quot;status&quot;:&quot;Berjalan&quot;,&quot;start&quot;:&quot;15\/12\/2026&quot;,&quot;end&quot;:&quot;15\/12\/2026&quot;,&quot;target&quot;:&quot;25\/12\/2026&quot;,&quot;note&quot;:&quot;&quot;,&quot;overdue&quot;:true}"
+                                                       @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @mouseleave="hideTooltip()"
+                                                       @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @blur="hideTooltip()"
+                                                       aria-label="Uji Coba · Berjalan · 15/12/2026">
+                                                                                                                    <span class="pointer-events-none truncate px-2 text-[9px] font-bold uppercase tracking-wide text-white/95">
+                                                                Uji Coba
+                                                            </span>
+                                                                                                            </a>
+                                                                                                                                                                        </div>
+                                </div>
+                                                                                            <div class="flex border-b border-gray-100 bg-gray-50/40 hover:bg-gray-50">
+                                    <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] cursor-pointer"
+                                                                                      @click="scrollToDate(2304)"
+                                             title="Klik untuk melihat tanggal tahap di timeline"
+                                         >
+                                        <div class="flex items-center gap-2 pl-7">
+                                            
+                                            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                                                <i class="bi bi-clock text-[13px] text-gray-400"></i>
+                                            </span>
+
+                                            <span class="min-w-0 flex-1 truncate text-[11px] font-semibold leading-snug text-gray-700" title="Go Live">
+                                                Go Live
+                                            </span>
+
+                                            
+                                                                                        
+                                            <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                                                <span class="inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold bg-gray-100 text-gray-600 border-gray-200">
+                                                    Menunggu
+                                                </span>
+                                                
+                                                                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="relative min-h-10 shrink-0 self-stretch" style="width: 2976px; background-image: repeating-linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 96px), linear-gradient(to right, transparent 0px 96px, transparent 96px 192px, transparent 192px 288px, transparent 288px 384px, rgba(148, 163, 184, 0.10) 384px 480px, rgba(148, 163, 184, 0.10) 480px 576px, transparent 576px 672px, transparent 672px 768px, transparent 768px 864px, transparent 864px 960px, transparent 960px 1056px, rgba(148, 163, 184, 0.10) 1056px 1152px, rgba(148, 163, 184, 0.10) 1152px 1248px, transparent 1248px 1344px, transparent 1344px 1440px, transparent 1440px 1536px, transparent 1536px 1632px, transparent 1632px 1728px, rgba(148, 163, 184, 0.10) 1728px 1824px, rgba(148, 163, 184, 0.10) 1824px 1920px, transparent 1920px 2016px, transparent 2016px 2112px, transparent 2112px 2208px, transparent 2208px 2304px, transparent 2304px 2400px, rgba(148, 163, 184, 0.10) 2400px 2496px, rgba(148, 163, 184, 0.10) 2496px 2592px, transparent 2592px 2688px, transparent 2688px 2784px, transparent 2784px 2880px, transparent 2880px 2976px);">
+                                                                                    <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                                 style="left: 1392px;"></div>
+                                        
+                                                                                                                                                                                                                                        <a href="http://localhost/approvals/112"
+                                                       class="group absolute top-1/2 z-10 flex h-6 -translate-y-1/2 items-center justify-center rounded-md border shadow-sm transition-all hover:brightness-105
+                                                                  bg-gray-400 border-gray-500
+                                                                  "
+                                                       style="left: 2304px; width: 96px;"
+                                                       data-tooltip="{&quot;report&quot;:&quot;Printer kasir error&quot;,&quot;stage&quot;:&quot;Go Live&quot;,&quot;status&quot;:&quot;Menunggu&quot;,&quot;start&quot;:&quot;25\/12\/2026&quot;,&quot;end&quot;:&quot;25\/12\/2026&quot;,&quot;target&quot;:&quot;25\/12\/2026&quot;,&quot;note&quot;:&quot;&quot;,&quot;overdue&quot;:false}"
+                                                       @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @mouseleave="hideTooltip()"
+                                                       @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @blur="hideTooltip()"
+                                                       aria-label="Go Live · Menunggu · 25/12/2026">
+                                                                                                                    <span class="pointer-events-none truncate px-2 text-[9px] font-bold uppercase tracking-wide text-white/95">
+                                                                Go Live
+                                                            </span>
+                                                                                                            </a>
+                                                                                                                                                                        </div>
+                                </div>
+                                                    </div>
+                                    </div>
+                                            <div x-data="{ open: true }" class="gantt-group">
+                    
+                    <div class="flex border-b border-gray-100 bg-white hover:bg-gray-50/60">
+                        <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-white px-3 py-2.5 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] cursor-pointer"
+                                                              @click="scrollToDate(1344)"
+                                 title="Klik untuk melihat tanggal di timeline"
+                             >
+                            <div class="flex items-start gap-2">
+                                                                    <button type="button"
+                                            @click.stop="open = !open"
+                                            :aria-expanded="open.toString()"
+                                            class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-gray-200 bg-white text-gray-500 transition-colors hover:border-sp-primary hover:text-sp-primary"
+                                            title="Buka/tutup tahapan">
+                                        <i class="bi bi-chevron-down text-[10px] transition-transform" :class="open ? '' : '-rotate-90'"></i>
+                                    </button>
+                                
+                                <div class="min-w-0 flex-1">
+                                    
+                                                                            <a href="http://localhost/approvals/104"
+                                           @click.stop
+                                           class="line-clamp-2 text-[13px] font-bold leading-snug text-sp-navy hover:text-sp-primary hover:underline"
+                                           title="halaman login kurang Bagus ubah jadi warna Pink">
+                                            halaman login kurang Bagus ubah jadi warna Pink
+                                        </a>
+                                    
+                                    
+                                    <div class="mt-1.5 flex min-w-0 items-center justify-end gap-x-2 text-[10px] leading-snug">
+                                        <span class="inline-flex min-w-0 items-center gap-1 text-gray-400">
+                                            <i class="bi bi-building text-[9px]"></i>
+                                            <span class="truncate">IT</span>
+                                        </span>
+
+                                        <span class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full bg-gray-50 py-0.5 pl-0.5 pr-2 text-gray-600 ring-1 ring-gray-200/70">
+                                            <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sp-primary/10 text-[8px] font-bold uppercase leading-none text-sp-primary">
+                                                A
+                                            </span>
+                                            <span class="truncate font-medium">Ahmad Rifai</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="relative min-h-16 shrink-0 self-stretch" style="width: 2976px; background-image: repeating-linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 96px), linear-gradient(to right, transparent 0px 96px, transparent 96px 192px, transparent 192px 288px, transparent 288px 384px, rgba(148, 163, 184, 0.10) 384px 480px, rgba(148, 163, 184, 0.10) 480px 576px, transparent 576px 672px, transparent 672px 768px, transparent 768px 864px, transparent 864px 960px, transparent 960px 1056px, rgba(148, 163, 184, 0.10) 1056px 1152px, rgba(148, 163, 184, 0.10) 1152px 1248px, transparent 1248px 1344px, transparent 1344px 1440px, transparent 1440px 1536px, transparent 1536px 1632px, transparent 1632px 1728px, rgba(148, 163, 184, 0.10) 1728px 1824px, rgba(148, 163, 184, 0.10) 1824px 1920px, transparent 1920px 2016px, transparent 2016px 2112px, transparent 2112px 2208px, transparent 2208px 2304px, transparent 2304px 2400px, rgba(148, 163, 184, 0.10) 2400px 2496px, rgba(148, 163, 184, 0.10) 2496px 2592px, transparent 2592px 2688px, transparent 2688px 2784px, transparent 2784px 2880px, transparent 2880px 2976px);">
+                                                            <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                     style="left: 1392px;"
+                                     title="Hari ini"></div>
+                            
+                            
+                                                    </div>
+                    </div>
+
+                    
+                                            <div x-show="open">
+                                                                                            <div class="flex border-b border-gray-100 bg-gray-50/40 hover:bg-gray-50">
+                                    <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] cursor-pointer"
+                                                                                      @click="scrollToDate(1344)"
+                                             title="Klik untuk melihat tanggal tahap di timeline"
+                                         >
+                                        <div class="flex items-center gap-2 pl-7">
+                                            
+                                            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                                                <i class="bi bi-arrow-repeat text-[13px] text-blue-500"></i>
+                                            </span>
+
+                                            <span class="min-w-0 flex-1 truncate text-[11px] font-semibold leading-snug text-gray-700" title="plan  development">
+                                                plan  development
+                                            </span>
+
+                                            
+                                                                                        
+                                            <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                                                <span class="inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold bg-blue-50 text-blue-700 border-blue-200">
+                                                    Berjalan
+                                                </span>
+                                                
+                                                                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="relative min-h-10 shrink-0 self-stretch" style="width: 2976px; background-image: repeating-linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 96px), linear-gradient(to right, transparent 0px 96px, transparent 96px 192px, transparent 192px 288px, transparent 288px 384px, rgba(148, 163, 184, 0.10) 384px 480px, rgba(148, 163, 184, 0.10) 480px 576px, transparent 576px 672px, transparent 672px 768px, transparent 768px 864px, transparent 864px 960px, transparent 960px 1056px, rgba(148, 163, 184, 0.10) 1056px 1152px, rgba(148, 163, 184, 0.10) 1152px 1248px, transparent 1248px 1344px, transparent 1344px 1440px, transparent 1440px 1536px, transparent 1536px 1632px, transparent 1632px 1728px, rgba(148, 163, 184, 0.10) 1728px 1824px, rgba(148, 163, 184, 0.10) 1824px 1920px, transparent 1920px 2016px, transparent 2016px 2112px, transparent 2112px 2208px, transparent 2208px 2304px, transparent 2304px 2400px, rgba(148, 163, 184, 0.10) 2400px 2496px, rgba(148, 163, 184, 0.10) 2496px 2592px, transparent 2592px 2688px, transparent 2688px 2784px, transparent 2784px 2880px, transparent 2880px 2976px);">
+                                                                                    <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                                 style="left: 1392px;"></div>
+                                        
+                                                                                                                                                                                                                                        <a href="http://localhost/approvals/104"
+                                                       class="group absolute top-1/2 z-10 -translate-y-1/2"
+                                                       style="left: 1344px; width: 288px;"
+                                                       data-tooltip="{&quot;report&quot;:&quot;halaman login kurang Bagus ubah jadi warna Pink&quot;,&quot;stage&quot;:&quot;plan  development&quot;,&quot;status&quot;:&quot;Berjalan&quot;,&quot;start&quot;:&quot;15\/12\/2026&quot;,&quot;end&quot;:&quot;17\/12\/2026&quot;,&quot;target&quot;:&quot;—&quot;,&quot;note&quot;:&quot;testig&quot;,&quot;overdue&quot;:false}"
+                                                       @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @mouseleave="hideTooltip()"
+                                                       @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @blur="hideTooltip()"
+                                                       aria-label="plan  development · Berjalan · 15/12/2026 – 17/12/2026">
+                                                        <span class="flex h-6 items-center overflow-hidden rounded-md border shadow-sm transition-all group-hover:brightness-105
+                                                                    bg-blue-500 border-blue-600
+                                                                    
+                                                                    
+                                                                    ">
+                                                                                                                            <span class="truncate px-2 text-[9px] font-bold uppercase tracking-wide text-white/95">
+                                                                    plan  development
+                                                                </span>
+                                                                                                                    </span>
+                                                                                                            </a>
+                                                                                                                                                                        </div>
+                                </div>
+                                                                                            <div class="flex border-b border-gray-100 bg-gray-50/40 hover:bg-gray-50">
+                                    <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] cursor-pointer"
+                                                                                      @click="scrollToDate(1632)"
+                                             title="Klik untuk melihat tanggal tahap di timeline"
+                                         >
+                                        <div class="flex items-center gap-2 pl-7">
+                                            
+                                            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                                                <i class="bi bi-clock text-[13px] text-gray-400"></i>
+                                            </span>
+
+                                            <span class="min-w-0 flex-1 truncate text-[11px] font-semibold leading-snug text-gray-700" title="Edukasi Fitur">
+                                                Edukasi Fitur
+                                            </span>
+
+                                            
+                                                                                        
+                                            <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                                                <span class="inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold bg-gray-100 text-gray-600 border-gray-200">
+                                                    Menunggu
+                                                </span>
+                                                
+                                                                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="relative min-h-10 shrink-0 self-stretch" style="width: 2976px; background-image: repeating-linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 96px), linear-gradient(to right, transparent 0px 96px, transparent 96px 192px, transparent 192px 288px, transparent 288px 384px, rgba(148, 163, 184, 0.10) 384px 480px, rgba(148, 163, 184, 0.10) 480px 576px, transparent 576px 672px, transparent 672px 768px, transparent 768px 864px, transparent 864px 960px, transparent 960px 1056px, rgba(148, 163, 184, 0.10) 1056px 1152px, rgba(148, 163, 184, 0.10) 1152px 1248px, transparent 1248px 1344px, transparent 1344px 1440px, transparent 1440px 1536px, transparent 1536px 1632px, transparent 1632px 1728px, rgba(148, 163, 184, 0.10) 1728px 1824px, rgba(148, 163, 184, 0.10) 1824px 1920px, transparent 1920px 2016px, transparent 2016px 2112px, transparent 2112px 2208px, transparent 2208px 2304px, transparent 2304px 2400px, rgba(148, 163, 184, 0.10) 2400px 2496px, rgba(148, 163, 184, 0.10) 2496px 2592px, transparent 2592px 2688px, transparent 2688px 2784px, transparent 2784px 2880px, transparent 2880px 2976px);">
+                                                                                    <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                                 style="left: 1392px;"></div>
+                                        
+                                                                                                                                                                                                                                        <a href="http://localhost/approvals/104"
+                                                       class="group absolute top-1/2 z-10 flex h-6 -translate-y-1/2 items-center justify-center rounded-md border shadow-sm transition-all hover:brightness-105
+                                                                  bg-gray-400 border-gray-500
+                                                                  "
+                                                       style="left: 1632px; width: 96px;"
+                                                       data-tooltip="{&quot;report&quot;:&quot;halaman login kurang Bagus ubah jadi warna Pink&quot;,&quot;stage&quot;:&quot;Edukasi Fitur&quot;,&quot;status&quot;:&quot;Menunggu&quot;,&quot;start&quot;:&quot;18\/12\/2026&quot;,&quot;end&quot;:&quot;18\/12\/2026&quot;,&quot;target&quot;:&quot;—&quot;,&quot;note&quot;:&quot;edukasi&quot;,&quot;overdue&quot;:false}"
+                                                       @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @mouseleave="hideTooltip()"
+                                                       @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @blur="hideTooltip()"
+                                                       aria-label="Edukasi Fitur · Menunggu · 18/12/2026">
+                                                                                                                    <span class="pointer-events-none truncate px-2 text-[9px] font-bold uppercase tracking-wide text-white/95">
+                                                                Edukasi Fitur
+                                                            </span>
+                                                                                                            </a>
+                                                                                                                                                                        </div>
+                                </div>
+                                                                                            <div class="flex border-b border-gray-100 bg-gray-50/40 hover:bg-gray-50">
+                                    <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] cursor-pointer"
+                                                                                      @click="scrollToDate(1920)"
+                                             title="Klik untuk melihat tanggal tahap di timeline"
+                                         >
+                                        <div class="flex items-center gap-2 pl-7">
+                                            
+                                            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                                                <i class="bi bi-clock text-[13px] text-gray-400"></i>
+                                            </span>
+
+                                            <span class="min-w-0 flex-1 truncate text-[11px] font-semibold leading-snug text-gray-700" title="Go Live">
+                                                Go Live
+                                            </span>
+
+                                            
+                                                                                        
+                                            <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                                                <span class="inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold bg-gray-100 text-gray-600 border-gray-200">
+                                                    Menunggu
+                                                </span>
+                                                
+                                                                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="relative min-h-10 shrink-0 self-stretch" style="width: 2976px; background-image: repeating-linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 96px), linear-gradient(to right, transparent 0px 96px, transparent 96px 192px, transparent 192px 288px, transparent 288px 384px, rgba(148, 163, 184, 0.10) 384px 480px, rgba(148, 163, 184, 0.10) 480px 576px, transparent 576px 672px, transparent 672px 768px, transparent 768px 864px, transparent 864px 960px, transparent 960px 1056px, rgba(148, 163, 184, 0.10) 1056px 1152px, rgba(148, 163, 184, 0.10) 1152px 1248px, transparent 1248px 1344px, transparent 1344px 1440px, transparent 1440px 1536px, transparent 1536px 1632px, transparent 1632px 1728px, rgba(148, 163, 184, 0.10) 1728px 1824px, rgba(148, 163, 184, 0.10) 1824px 1920px, transparent 1920px 2016px, transparent 2016px 2112px, transparent 2112px 2208px, transparent 2208px 2304px, transparent 2304px 2400px, rgba(148, 163, 184, 0.10) 2400px 2496px, rgba(148, 163, 184, 0.10) 2496px 2592px, transparent 2592px 2688px, transparent 2688px 2784px, transparent 2784px 2880px, transparent 2880px 2976px);">
+                                                                                    <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                                 style="left: 1392px;"></div>
+                                        
+                                                                                                                                                                                                                                        <a href="http://localhost/approvals/104"
+                                                       class="group absolute top-1/2 z-10 flex h-6 -translate-y-1/2 items-center justify-center rounded-md border shadow-sm transition-all hover:brightness-105
+                                                                  bg-gray-400 border-gray-500
+                                                                  "
+                                                       style="left: 1920px; width: 96px;"
+                                                       data-tooltip="{&quot;report&quot;:&quot;halaman login kurang Bagus ubah jadi warna Pink&quot;,&quot;stage&quot;:&quot;Go Live&quot;,&quot;status&quot;:&quot;Menunggu&quot;,&quot;start&quot;:&quot;21\/12\/2026&quot;,&quot;end&quot;:&quot;21\/12\/2026&quot;,&quot;target&quot;:&quot;—&quot;,&quot;note&quot;:&quot;&quot;,&quot;overdue&quot;:false}"
+                                                       @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @mouseleave="hideTooltip()"
+                                                       @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @blur="hideTooltip()"
+                                                       aria-label="Go Live · Menunggu · 21/12/2026">
+                                                                                                                    <span class="pointer-events-none truncate px-2 text-[9px] font-bold uppercase tracking-wide text-white/95">
+                                                                Go Live
+                                                            </span>
+                                                                                                            </a>
+                                                                                                                                                                        </div>
+                                </div>
+                                                    </div>
+                                    </div>
+                                            <div x-data="{ open: true }" class="gantt-group">
+                    
+                    <div class="flex border-b border-gray-100 bg-white hover:bg-gray-50/60">
+                        <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-white px-3 py-2.5 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] cursor-pointer"
+                                                              @click="scrollToDate(1440)"
+                                 title="Klik untuk melihat tanggal di timeline"
+                             >
+                            <div class="flex items-start gap-2">
+                                                                    <button type="button"
+                                            @click.stop="open = !open"
+                                            :aria-expanded="open.toString()"
+                                            class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-gray-200 bg-white text-gray-500 transition-colors hover:border-sp-primary hover:text-sp-primary"
+                                            title="Buka/tutup tahapan">
+                                        <i class="bi bi-chevron-down text-[10px] transition-transform" :class="open ? '' : '-rotate-90'"></i>
+                                    </button>
+                                
+                                <div class="min-w-0 flex-1">
+                                    
+                                                                            <a href="http://localhost/approvals/48"
+                                           @click.stop
+                                           class="line-clamp-2 text-[13px] font-bold leading-snug text-sp-navy hover:text-sp-primary hover:underline"
+                                           title="xxx">
+                                            xxx
+                                        </a>
+                                    
+                                    
+                                    <div class="mt-1.5 flex min-w-0 items-center justify-end gap-x-2 text-[10px] leading-snug">
+                                        <span class="inline-flex min-w-0 items-center gap-1 text-gray-400">
+                                            <i class="bi bi-building text-[9px]"></i>
+                                            <span class="truncate">Administrator</span>
+                                        </span>
+
+                                        <span class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full bg-gray-50 py-0.5 pl-0.5 pr-2 text-gray-600 ring-1 ring-gray-200/70">
+                                            <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sp-primary/10 text-[8px] font-bold uppercase leading-none text-sp-primary">
+                                                A
+                                            </span>
+                                            <span class="truncate font-medium">Administrator</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="relative min-h-16 shrink-0 self-stretch" style="width: 2976px; background-image: repeating-linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 96px), linear-gradient(to right, transparent 0px 96px, transparent 96px 192px, transparent 192px 288px, transparent 288px 384px, rgba(148, 163, 184, 0.10) 384px 480px, rgba(148, 163, 184, 0.10) 480px 576px, transparent 576px 672px, transparent 672px 768px, transparent 768px 864px, transparent 864px 960px, transparent 960px 1056px, rgba(148, 163, 184, 0.10) 1056px 1152px, rgba(148, 163, 184, 0.10) 1152px 1248px, transparent 1248px 1344px, transparent 1344px 1440px, transparent 1440px 1536px, transparent 1536px 1632px, transparent 1632px 1728px, rgba(148, 163, 184, 0.10) 1728px 1824px, rgba(148, 163, 184, 0.10) 1824px 1920px, transparent 1920px 2016px, transparent 2016px 2112px, transparent 2112px 2208px, transparent 2208px 2304px, transparent 2304px 2400px, rgba(148, 163, 184, 0.10) 2400px 2496px, rgba(148, 163, 184, 0.10) 2496px 2592px, transparent 2592px 2688px, transparent 2688px 2784px, transparent 2784px 2880px, transparent 2880px 2976px);">
+                                                            <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                     style="left: 1392px;"
+                                     title="Hari ini"></div>
+                            
+                            
+                                                    </div>
+                    </div>
+
+                    
+                                            <div x-show="open">
+                                                                                            <div class="flex border-b border-gray-100 bg-gray-50/40 hover:bg-gray-50">
+                                    <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] cursor-pointer"
+                                                                                      @click="scrollToDate(1440)"
+                                             title="Klik untuk melihat tanggal tahap di timeline"
+                                         >
+                                        <div class="flex items-center gap-2 pl-7">
+                                            
+                                            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                                                <i class="bi bi-check-circle-fill text-[13px] text-emerald-500"></i>
+                                            </span>
+
+                                            <span class="min-w-0 flex-1 truncate text-[11px] font-semibold leading-snug text-gray-700" title="xxx">
+                                                xxx
+                                            </span>
+
+                                            
+                                                                                        
+                                            <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                                                <span class="inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold bg-emerald-50 text-emerald-700 border-emerald-200">
+                                                    Selesai
+                                                </span>
+                                                
+                                                                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="relative min-h-10 shrink-0 self-stretch" style="width: 2976px; background-image: repeating-linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 96px), linear-gradient(to right, transparent 0px 96px, transparent 96px 192px, transparent 192px 288px, transparent 288px 384px, rgba(148, 163, 184, 0.10) 384px 480px, rgba(148, 163, 184, 0.10) 480px 576px, transparent 576px 672px, transparent 672px 768px, transparent 768px 864px, transparent 864px 960px, transparent 960px 1056px, rgba(148, 163, 184, 0.10) 1056px 1152px, rgba(148, 163, 184, 0.10) 1152px 1248px, transparent 1248px 1344px, transparent 1344px 1440px, transparent 1440px 1536px, transparent 1536px 1632px, transparent 1632px 1728px, rgba(148, 163, 184, 0.10) 1728px 1824px, rgba(148, 163, 184, 0.10) 1824px 1920px, transparent 1920px 2016px, transparent 2016px 2112px, transparent 2112px 2208px, transparent 2208px 2304px, transparent 2304px 2400px, rgba(148, 163, 184, 0.10) 2400px 2496px, rgba(148, 163, 184, 0.10) 2496px 2592px, transparent 2592px 2688px, transparent 2688px 2784px, transparent 2784px 2880px, transparent 2880px 2976px);">
+                                                                                    <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                                 style="left: 1392px;"></div>
+                                        
+                                                                                                                                                                                                                                        <a href="http://localhost/approvals/48"
+                                                       class="group absolute top-1/2 z-10 flex h-6 -translate-y-1/2 items-center justify-center rounded-md border shadow-sm transition-all hover:brightness-105
+                                                                  bg-emerald-500 border-emerald-600
+                                                                  "
+                                                       style="left: 1440px; width: 96px;"
+                                                       data-tooltip="{&quot;report&quot;:&quot;xxx&quot;,&quot;stage&quot;:&quot;xxx&quot;,&quot;status&quot;:&quot;Selesai&quot;,&quot;start&quot;:&quot;16\/12\/2026&quot;,&quot;end&quot;:&quot;16\/12\/2026&quot;,&quot;target&quot;:&quot;—&quot;,&quot;note&quot;:&quot;&quot;,&quot;overdue&quot;:false}"
+                                                       @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @mouseleave="hideTooltip()"
+                                                       @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @blur="hideTooltip()"
+                                                       aria-label="xxx · Selesai · 16/12/2026">
+                                                                                                                    <span class="pointer-events-none truncate px-2 text-[9px] font-bold uppercase tracking-wide text-white/95">
+                                                                xxx
+                                                            </span>
+                                                                                                            </a>
+                                                                                                                                                                        </div>
+                                </div>
+                                                                                            <div class="flex border-b border-gray-100 bg-gray-50/40 hover:bg-gray-50">
+                                    <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] cursor-pointer"
+                                                                                      @click="scrollToDate(1536)"
+                                             title="Klik untuk melihat tanggal tahap di timeline"
+                                         >
+                                        <div class="flex items-center gap-2 pl-7">
+                                            
+                                            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                                                <i class="bi bi-check-circle-fill text-[13px] text-emerald-500"></i>
+                                            </span>
+
+                                            <span class="min-w-0 flex-1 truncate text-[11px] font-semibold leading-snug text-gray-700" title="Go Live">
+                                                Go Live
+                                            </span>
+
+                                            
+                                                                                        
+                                            <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                                                <span class="inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold bg-emerald-50 text-emerald-700 border-emerald-200">
+                                                    Selesai
+                                                </span>
+                                                
+                                                                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="relative min-h-10 shrink-0 self-stretch" style="width: 2976px; background-image: repeating-linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 96px), linear-gradient(to right, transparent 0px 96px, transparent 96px 192px, transparent 192px 288px, transparent 288px 384px, rgba(148, 163, 184, 0.10) 384px 480px, rgba(148, 163, 184, 0.10) 480px 576px, transparent 576px 672px, transparent 672px 768px, transparent 768px 864px, transparent 864px 960px, transparent 960px 1056px, rgba(148, 163, 184, 0.10) 1056px 1152px, rgba(148, 163, 184, 0.10) 1152px 1248px, transparent 1248px 1344px, transparent 1344px 1440px, transparent 1440px 1536px, transparent 1536px 1632px, transparent 1632px 1728px, rgba(148, 163, 184, 0.10) 1728px 1824px, rgba(148, 163, 184, 0.10) 1824px 1920px, transparent 1920px 2016px, transparent 2016px 2112px, transparent 2112px 2208px, transparent 2208px 2304px, transparent 2304px 2400px, rgba(148, 163, 184, 0.10) 2400px 2496px, rgba(148, 163, 184, 0.10) 2496px 2592px, transparent 2592px 2688px, transparent 2688px 2784px, transparent 2784px 2880px, transparent 2880px 2976px);">
+                                                                                    <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                                 style="left: 1392px;"></div>
+                                        
+                                                                                                                                                                                                                                        <a href="http://localhost/approvals/48"
+                                                       class="group absolute top-1/2 z-10 flex h-6 -translate-y-1/2 items-center justify-center rounded-md border shadow-sm transition-all hover:brightness-105
+                                                                  bg-emerald-500 border-emerald-600
+                                                                  "
+                                                       style="left: 1536px; width: 96px;"
+                                                       data-tooltip="{&quot;report&quot;:&quot;xxx&quot;,&quot;stage&quot;:&quot;Go Live&quot;,&quot;status&quot;:&quot;Selesai&quot;,&quot;start&quot;:&quot;17\/12\/2026&quot;,&quot;end&quot;:&quot;17\/12\/2026&quot;,&quot;target&quot;:&quot;—&quot;,&quot;note&quot;:&quot;&quot;,&quot;overdue&quot;:false}"
+                                                       @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @mouseleave="hideTooltip()"
+                                                       @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
+                                                       @blur="hideTooltip()"
+                                                       aria-label="Go Live · Selesai · 17/12/2026">
+                                                                                                                    <span class="pointer-events-none truncate px-2 text-[9px] font-bold uppercase tracking-wide text-white/95">
+                                                                Go Live
+                                                            </span>
+                                                                                                            </a>
+                                                                                                                                                                        </div>
+                                </div>
+                                                    </div>
+                                    </div>
+                                            <div x-data="{ open: true }" class="gantt-group">
+                    
+                    <div class="flex border-b border-gray-100 bg-white hover:bg-gray-50/60">
+                        <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-white px-3 py-2.5 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] "
+                             >
+                            <div class="flex items-start gap-2">
+                                                                    <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center text-gray-300" title="Belum ada tahapan">
+                                        <i class="bi bi-dash"></i>
+                                    </span>
+                                
+                                <div class="min-w-0 flex-1">
+                                    
+                                                                            <a href="http://localhost/approvals/44"
+                                           @click.stop
+                                           class="line-clamp-2 text-[13px] font-bold leading-snug text-sp-navy hover:text-sp-primary hover:underline"
+                                           title="test">
+                                            test
+                                        </a>
+                                    
+                                    
+                                    <div class="mt-1.5 flex min-w-0 items-center justify-end gap-x-2 text-[10px] leading-snug">
+                                        <span class="inline-flex min-w-0 items-center gap-1 text-gray-400">
+                                            <i class="bi bi-building text-[9px]"></i>
+                                            <span class="truncate">Administrator</span>
+                                        </span>
+
+                                        <span class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full bg-gray-50 py-0.5 pl-0.5 pr-2 text-gray-600 ring-1 ring-gray-200/70">
+                                            <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sp-primary/10 text-[8px] font-bold uppercase leading-none text-sp-primary">
+                                                A
+                                            </span>
+                                            <span class="truncate font-medium">Administrator</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="relative min-h-16 shrink-0 self-stretch" style="width: 2976px; background-image: repeating-linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 96px), linear-gradient(to right, transparent 0px 96px, transparent 96px 192px, transparent 192px 288px, transparent 288px 384px, rgba(148, 163, 184, 0.10) 384px 480px, rgba(148, 163, 184, 0.10) 480px 576px, transparent 576px 672px, transparent 672px 768px, transparent 768px 864px, transparent 864px 960px, transparent 960px 1056px, rgba(148, 163, 184, 0.10) 1056px 1152px, rgba(148, 163, 184, 0.10) 1152px 1248px, transparent 1248px 1344px, transparent 1344px 1440px, transparent 1440px 1536px, transparent 1536px 1632px, transparent 1632px 1728px, rgba(148, 163, 184, 0.10) 1728px 1824px, rgba(148, 163, 184, 0.10) 1824px 1920px, transparent 1920px 2016px, transparent 2016px 2112px, transparent 2112px 2208px, transparent 2208px 2304px, transparent 2304px 2400px, rgba(148, 163, 184, 0.10) 2400px 2496px, rgba(148, 163, 184, 0.10) 2496px 2592px, transparent 2592px 2688px, transparent 2688px 2784px, transparent 2784px 2880px, transparent 2880px 2976px);">
+                                                            <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                     style="left: 1392px;"
+                                     title="Hari ini"></div>
+                            
+                            
+                                                    </div>
+                    </div>
+
+                    
+                                    </div>
+                                            <div x-data="{ open: true }" class="gantt-group">
+                    
+                    <div class="flex border-b border-gray-100 bg-white hover:bg-gray-50/60">
+                        <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-white px-3 py-2.5 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)] "
+                             >
+                            <div class="flex items-start gap-2">
+                                                                    <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center text-gray-300" title="Belum ada tahapan">
+                                        <i class="bi bi-dash"></i>
+                                    </span>
+                                
+                                <div class="min-w-0 flex-1">
+                                    
+                                                                            <a href="http://localhost/approvals/42"
+                                           @click.stop
+                                           class="line-clamp-2 text-[13px] font-bold leading-snug text-sp-navy hover:text-sp-primary hover:underline"
+                                           title="test">
+                                            test
+                                        </a>
+                                    
+                                    
+                                    <div class="mt-1.5 flex min-w-0 items-center justify-end gap-x-2 text-[10px] leading-snug">
+                                        <span class="inline-flex min-w-0 items-center gap-1 text-gray-400">
+                                            <i class="bi bi-building text-[9px]"></i>
+                                            <span class="truncate">Administrator</span>
+                                        </span>
+
+                                        <span class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full bg-gray-50 py-0.5 pl-0.5 pr-2 text-gray-600 ring-1 ring-gray-200/70">
+                                            <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sp-primary/10 text-[8px] font-bold uppercase leading-none text-sp-primary">
+                                                A
+                                            </span>
+                                            <span class="truncate font-medium">Administrator</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="relative min-h-16 shrink-0 self-stretch" style="width: 2976px; background-image: repeating-linear-gradient(to right, rgba(148, 163, 184, 0.16) 0, rgba(148, 163, 184, 0.16) 1px, transparent 1px, transparent 96px), linear-gradient(to right, transparent 0px 96px, transparent 96px 192px, transparent 192px 288px, transparent 288px 384px, rgba(148, 163, 184, 0.10) 384px 480px, rgba(148, 163, 184, 0.10) 480px 576px, transparent 576px 672px, transparent 672px 768px, transparent 768px 864px, transparent 864px 960px, transparent 960px 1056px, rgba(148, 163, 184, 0.10) 1056px 1152px, rgba(148, 163, 184, 0.10) 1152px 1248px, transparent 1248px 1344px, transparent 1344px 1440px, transparent 1440px 1536px, transparent 1536px 1632px, transparent 1632px 1728px, rgba(148, 163, 184, 0.10) 1728px 1824px, rgba(148, 163, 184, 0.10) 1824px 1920px, transparent 1920px 2016px, transparent 2016px 2112px, transparent 2112px 2208px, transparent 2208px 2304px, transparent 2304px 2400px, rgba(148, 163, 184, 0.10) 2400px 2496px, rgba(148, 163, 184, 0.10) 2496px 2592px, transparent 2592px 2688px, transparent 2688px 2784px, transparent 2784px 2880px, transparent 2880px 2976px);">
+                                                            <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
+                                     style="left: 1392px;"
+                                     title="Hari ini"></div>
+                            
+                            
+                                                    </div>
+                    </div>
+
+                    
+                                    </div>
+                    </div>
+    </div>
+
+    
+    <template x-teleport="body">
+        <div x-show="tooltip.open"
+             x-cloak
+             class="pointer-events-none fixed z-[9999] w-72 rounded-lg border border-slate-700 bg-slate-900/95 px-3 py-2.5 text-white shadow-2xl"
+             :style="'left: ' + tooltip.x + 'px; top: ' + tooltip.y + 'px;'"
+             role="tooltip">
+            <div class="text-xs font-bold" x-text="tooltip.data.stage"></div>
+            <div class="mt-0.5 text-[10px] text-slate-300" x-text="tooltip.data.report"></div>
+
+            <div class="mt-2 space-y-1 text-[11px]">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-slate-400">Status</span>
+                    <span class="font-semibold" x-text="tooltip.data.status"></span>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-slate-400">Mulai</span>
+                    <span class="font-semibold" x-text="tooltip.data.start"></span>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-slate-400">Selesai</span>
+                    <span class="font-semibold" x-text="tooltip.data.end"></span>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-slate-400">Target Go Live</span>
+                    <span class="font-semibold" x-text="tooltip.data.target"></span>
+                </div>
+            </div>
+
+            <div x-show="tooltip.data.note" class="mt-2 border-t border-slate-700 pt-2">
+                <div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Catatan</div>
+                <div class="mt-0.5 whitespace-pre-line text-[11px] text-slate-200" x-text="tooltip.data.note"></div>
+            </div>
+
+            <div x-show="tooltip.data.overdue" class="mt-2 flex items-center gap-1 text-[11px] font-semibold text-red-400">
+                <i class="bi bi-exclamation-triangle-fill"></i> Melewati rencana
+            </div>
+        </div>
+    </template>
+</div>
+    </div>
+
+    </div>
+    </div>
+
+    
+    </div>
+</div>
+            </main>
+        </div>
+
+        <div x-show="mobileOpen" 
+             @click="mobileOpen = false" 
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             class="fixed inset-0 z-40 bg-black bg-opacity-50 lg:hidden"
+             x-cloak>
+        </div>
+    </div>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    
+    <script src="http://localhost/js/chart.umd.min.js"></script>
+    <script src="http://localhost/js/toast.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function(){
+                                            });
+    </script>
+    </body>
+</html>

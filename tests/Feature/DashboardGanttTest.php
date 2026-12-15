@@ -279,9 +279,9 @@ class DashboardGanttTest extends TestCase
 
         $html = $response->getContent();
 
-        // Zoom Tahun memakai sel 28px: label tidak muat di dalam bar/sel, jadi
+        // Zoom Tahun memakai sel 36px: label tidak muat di dalam bar/sel, jadi
         // dirender sebagai label di samping bar/sel (left-full) dan tetap ada.
-        $this->assertSame(28, $response->viewData('ganttPeriod')['cell_width']);
+        $this->assertSame(36, $response->viewData('ganttPeriod')['cell_width']);
 
         // Label bar rentang yang lebarnya cukup tetap tampil di dalam bar.
         $this->assertMatchesRegularExpression(
@@ -570,15 +570,15 @@ class DashboardGanttTest extends TestCase
         // Container scroll horizontal + lebar grid penuh, dan header tetap sticky.
         $this->assertStringContainsString('overflow-auto', $html);
         $this->assertStringContainsString('sticky top-0', $html);
-        $this->assertStringContainsString('width: 1364px', $html);
-        $this->assertStringContainsString('repeat(31, 44px)', $html);
+        $this->assertStringContainsString('width: 2976px', $html);
+        $this->assertStringContainsString('repeat(31, 96px)', $html);
 
         // Baris laporan & baris tahap tidak boleh menyusut saat container sempit.
         $this->assertStringContainsString('shrink-0 self-stretch', $html);
         $this->assertSame(2, substr_count($html, 'shrink-0 self-stretch'));
 
         // Bar tanggal 27-31 tetap berada di dalam lebar grid (tidak terpotong).
-        $this->assertStringContainsString('left: 1144px; width: 220px;', $html);
+        $this->assertStringContainsString('left: 2496px; width: 480px;', $html);
     }
 
     public function test_milestone_dirender_sebagai_sorotan_sel_penuh(): void
@@ -611,11 +611,11 @@ class DashboardGanttTest extends TestCase
         $this->assertStringNotContainsString('h-3.5 w-3.5 rounded-full', $html);
 
         // Milestone berupa kotak rounded pada sel tanggal, konsisten dengan bar rentang.
-        // Target Go Live 25/07 => index 24 => left 1056px.
-        $this->assertStringContainsString('left: 1056px; width: 44px;', $html);
-        // Uji Coba 18/07 => index 17 => left 748px; Go Live 30/07 => index 29 => left 1276px.
-        $this->assertStringContainsString('left: 748px; width: 44px;', $html);
-        $this->assertStringContainsString('left: 1276px; width: 44px;', $html);
+        // Target Go Live 25/07 => index 24 => left 2304px.
+        $this->assertStringContainsString('left: 2304px; width: 96px;', $html);
+        // Uji Coba 18/07 => index 17 => left 1632px; Go Live 30/07 => index 29 => left 2784px.
+        $this->assertStringContainsString('left: 1632px; width: 96px;', $html);
+        $this->assertStringContainsString('left: 2784px; width: 96px;', $html);
 
         $this->assertStringContainsString('top-1/2 z-10 flex h-6 -translate-y-1/2 items-center justify-center rounded-md border', $html);
 
@@ -783,15 +783,15 @@ class DashboardGanttTest extends TestCase
         $this->assertStringContainsString('data-gantt-scroller', $html);
         $this->assertStringContainsString('data-gantt-left-panel', $html);
 
-        // Baris tahap Analisa (10/07 => index 9 => 396px) dan Uji Coba (18/07 => index 17 => 748px).
-        $this->assertStringContainsString('scrollToDate(396)', $html);
-        $this->assertStringContainsString('scrollToDate(748)', $html);
+        // Baris tahap Analisa (10/07 => index 9 => 864px) dan Uji Coba (18/07 => index 17 => 1632px).
+        $this->assertStringContainsString('scrollToDate(864)', $html);
+        $this->assertStringContainsString('scrollToDate(1632)', $html);
 
-        // Baris pelaporan memakai target Go Live (25/07 => index 24 => 1056px).
-        $this->assertStringContainsString('scrollToDate(1056)', $html);
+        // Baris pelaporan memakai target Go Live (25/07 => index 24 => 2304px).
+        $this->assertStringContainsString('scrollToDate(2304)', $html);
 
         // Tahap tanpa tanggal tetap dapat diklik dan diarahkan ke tanggal pelaporannya.
-        $this->assertSame(2, substr_count($html, 'scrollToDate(1056)'));
+        $this->assertSame(2, substr_count($html, 'scrollToDate(2304)'));
 
         // Baris yang dapat diklik ditandai kursor pointer.
         $this->assertStringContainsString('cursor-pointer', $html);
