@@ -84,10 +84,10 @@
 @endphp
 
 <div x-data="ganttChart()" class="relative">
-    {{-- Kontrol navigasi dan zoom periode: dua baris ringkas. --}}
+    {{-- Kontrol navigasi, info periode, dan zoom dalam satu baris ringkas. --}}
     <div class="border-b border-gray-100 bg-gray-50/70">
-        <div class="flex items-center justify-between gap-2 px-4 py-2.5">
-            <div class="flex items-center gap-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 sm:flex-nowrap">
+            <div class="flex shrink-0 items-center gap-1.5">
                 <a href="{{ $navigation['prev'] }}"
                    class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 hover:text-sp-primary"
                    title="Periode sebelumnya">
@@ -104,7 +104,7 @@
                 </a>
             </div>
 
-            <div class="text-[11px] font-semibold text-gray-500">
+            <div class="min-w-0 flex-1 truncate text-center text-[11px] font-semibold text-gray-500">
                 @if($zoom === 'year')
                     {{ $period['label'] }} · {{ $period['day_count'] }} hari
                 @elseif($zoom === 'week')
@@ -114,10 +114,8 @@
                     {{ $period['day_count'] }} hari
                 @endif
             </div>
-        </div>
 
-        <div class="border-t border-gray-100 px-4 py-2">
-            <div class="inline-flex rounded-lg border border-gray-200 bg-white p-0.5 shadow-sm">
+            <div class="inline-flex shrink-0 rounded-lg border border-gray-200 bg-white p-0.5 shadow-sm">
                 @foreach(['year' => 'Tahun', 'month' => 'Bulan', 'week' => 'Minggu'] as $key => $label)
                     <a href="{{ $navigation[$key] }}"
                        class="rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors {{ $zoom === $key ? 'bg-sp-primary text-white shadow-sm' : 'text-gray-500 hover:text-sp-primary' }}">
