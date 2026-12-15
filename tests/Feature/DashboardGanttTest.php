@@ -497,6 +497,50 @@ class DashboardGanttTest extends TestCase
         $this->assertStringContainsString('left: 1144px; width: 220px;', $html);
     }
 
+    public function test_milestone_dirender_sebagai_sorotan_sel_penuh(): void
+    {
+        $user = $this->userWith(['manage_complaint_reports', 'view_all_approvals']);
+
+        $this->reportWithApproval($user, 'Keluhan milestone sel penuh.', [
+            'target_go_live' => '2026-07-25',
+        ], [
+            [
+                'stage_name' => 'Uji Coba',
+                'planned_date' => '2026-07-18',
+                'status' => ApprovalTimeline::STATUS_IN_PROGRESS,
+            ],
+            [
+                'stage_name' => 'Go Live',
+                'planned_date' => '2026-07-30',
+                'status' => ApprovalTimeline::STATUS_PENDING,
+            ],
+        ]);
+
+        $response = $this->actingAs($user)
+            ->get(route('dashboard', ['year' => 2026, 'gantt_zoom' => 'month', 'gantt_date' => '2026-07-15']))
+            ->assertOk();
+
+        $html = $response->getContent();
+
+        // Tidak ada lagi ikon/simbol kecil sebagai penanda milestone.
+        $this->assertStringNotContainsString('rotate-45', $html);
+        $this->assertStringNotContainsString('h-3.5 w-3.5 rounded-full', $html);
+
+        // Sel tanggal milestone disorot penuh: lebar satu sel dan tinggi baris penuh.
+        // Target Go Live 25/07 => index 24 => left 1056px.
+        $this->assertStringContainsString('left: 1056px; width: 44px;', $html);
+        // Uji Coba 18/07 => index 17 => left 748px; Go Live 30/07 => index 29 => left 1276px.
+        $this->assertStringContainsString('left: 748px; width: 44px;', $html);
+        $this->assertStringContainsString('left: 1276px; width: 44px;', $html);
+
+        $this->assertStringContainsString('inset-y-0 z-10 flex items-center justify-center', $html);
+
+        // Sorotan memakai warna status tahap dan pola khusus target.
+        $this->assertStringContainsString('border-blue-500 bg-blue-500/30', $html);
+        $this->assertStringContainsString('border-gray-500 bg-gray-400/35', $html);
+        $this->assertStringContainsString('border-dashed border-sp-primary bg-sp-primary/15', $html);
+    }
+
     public function test_tahap_tanpa_tanggal_memiliki_indikator_informatif(): void
     {
         $user = $this->userWith(['manage_complaint_reports', 'view_all_approvals']);

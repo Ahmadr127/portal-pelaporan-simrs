@@ -47,11 +47,19 @@
         'pending' => 'bg-gray-400 border-gray-500',
     ];
 
-    $stageDot = [
-        'done' => 'bg-emerald-500',
-        'in_progress' => 'bg-blue-500',
-        'blocked' => 'bg-red-500',
-        'pending' => 'bg-gray-400',
+    // Sorotan sel penuh untuk milestone (tahap bertanggal tunggal).
+    $stageCell = [
+        'done' => 'border-emerald-500 bg-emerald-500/30',
+        'in_progress' => 'border-blue-500 bg-blue-500/30',
+        'blocked' => 'border-red-500 bg-red-500/30',
+        'pending' => 'border-gray-500 bg-gray-400/35',
+    ];
+
+    $stageCellText = [
+        'done' => 'text-emerald-700',
+        'in_progress' => 'text-blue-700',
+        'blocked' => 'text-red-700',
+        'pending' => 'text-gray-700',
     ];
 @endphp
 
@@ -118,11 +126,11 @@
                         <span class="text-[10px] text-gray-400">{{ count($rows) }} pelaporan · {{ $totalStages }} tahap</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[9px] text-gray-500">
-                        <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-emerald-500"></i> Selesai</span>
-                        <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-blue-500"></i> Berjalan</span>
-                        <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-gray-400"></i> Menunggu</span>
-                        <span class="inline-flex items-center gap-1"><i class="bi bi-square-fill text-red-500"></i> Terhambat</span>
-                        <span class="inline-flex items-center gap-1"><i class="bi bi-diamond-fill text-sp-primary"></i> Target</span>
+                        <span class="inline-flex items-center gap-1"><span class="inline-block h-3 w-3 rounded-sm border-2 border-emerald-500 bg-emerald-500/30"></span> Selesai</span>
+                        <span class="inline-flex items-center gap-1"><span class="inline-block h-3 w-3 rounded-sm border-2 border-blue-500 bg-blue-500/30"></span> Berjalan</span>
+                        <span class="inline-flex items-center gap-1"><span class="inline-block h-3 w-3 rounded-sm border-2 border-gray-500 bg-gray-400/35"></span> Menunggu</span>
+                        <span class="inline-flex items-center gap-1"><span class="inline-block h-3 w-3 rounded-sm border-2 border-red-500 bg-red-500/30"></span> Terhambat</span>
+                        <span class="inline-flex items-center gap-1"><span class="inline-block h-3 w-3 rounded-sm border-2 border-dashed border-sp-primary bg-sp-primary/15"></span> Target Go Live</span>
                     </div>
                 </div>
 
@@ -211,32 +219,44 @@
                                      title="Hari ini"></div>
                             @endif
 
-                            {{-- Target hanya digambar bila tanggalnya tersedia. --}}
+                            {{-- Target hanya digambar bila tanggalnya tersedia: seluruh sel tanggal disorot. --}}
                             @if($row['target_index'] !== null)
-                                @php $targetLeft = (($row['target_index'] + 0.5) * $period['cell_width']); @endphp
+                                @php
+                                    $targetLeft = $row['target_index'] * $period['cell_width'];
+                                    $targetCellStyle = 'left: '.$targetLeft.'px; width: '.$period['cell_width'].'px;';
+                                    $showTargetLabel = $period['cell_width'] >= 88;
+                                @endphp
                                 @if($row['detail_url'])
                                     <a href="{{ $row['detail_url'] }}"
-                                       class="group absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
-                                       style="left: {{ $targetLeft }}px;"
+                                       class="group absolute inset-y-0 z-10 flex items-center justify-center border-x-2 border-y border-dashed border-sp-primary bg-sp-primary/15 transition-colors hover:bg-sp-primary/25"
+                                       style="{{ $targetCellStyle }}"
                                        data-tooltip="{{ json_encode($row['tooltip'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) }}"
                                        @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
                                        @mouseleave="hideTooltip()"
                                        @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
                                        @blur="hideTooltip()"
                                        aria-label="Target Go Live: {{ $row['target_date'] }}">
-                                        <span class="block h-4 w-4 rotate-45 border-2 border-sp-primary bg-white shadow-md transition-transform group-hover:scale-110"></span>
+                                        @if($showTargetLabel)
+                                            <span class="pointer-events-none truncate px-1 text-[9px] font-bold leading-tight text-sp-primary">
+                                                {{ $row['target_date'] }}
+                                            </span>
+                                        @endif
                                     </a>
                                 @else
-                                    <span class="group absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+                                    <span class="group absolute inset-y-0 z-10 flex items-center justify-center border-x-2 border-y border-dashed border-sp-primary bg-sp-primary/15 transition-colors hover:bg-sp-primary/25"
                                           tabindex="0"
-                                          style="left: {{ $targetLeft }}px;"
+                                          style="{{ $targetCellStyle }}"
                                           data-tooltip="{{ json_encode($row['tooltip'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) }}"
                                           @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
                                           @mouseleave="hideTooltip()"
                                           @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
                                           @blur="hideTooltip()"
                                           aria-label="Target Go Live: {{ $row['target_date'] }}">
-                                        <span class="block h-4 w-4 rotate-45 border-2 border-sp-primary bg-white shadow-md transition-transform group-hover:scale-110"></span>
+                                        @if($showTargetLabel)
+                                            <span class="pointer-events-none truncate px-1 text-[9px] font-bold leading-tight text-sp-primary">
+                                                {{ $row['target_date'] }}
+                                            </span>
+                                        @endif
                                     </span>
                                 @endif
                             @endif
@@ -348,37 +368,47 @@
                                                     </span>
                                                 @endif
                                             @else
-                                                @php $markerLeft = (($stage['schedule']['marker_index'] + 0.5) * $period['cell_width']); @endphp
+                                                @php
+                                                    $markerLeft = $stage['schedule']['marker_index'] * $period['cell_width'];
+                                                    $markerStyle = 'left: '.$markerLeft.'px; width: '.$period['cell_width'].'px;';
+                                                    $showCellLabel = $period['cell_width'] >= 88;
+                                                    $cellClass = $stageCell[$stage['status']] ?? 'border-gray-500 bg-gray-400/25';
+                                                    $cellTextClass = $stageCellText[$stage['status']] ?? 'text-gray-700';
+                                                @endphp
                                                 @if($row['detail_url'])
                                                     <a href="{{ $row['detail_url'] }}"
-                                                       class="group absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
-                                                       style="left: {{ $markerLeft }}px;"
+                                                       class="group absolute inset-y-0 z-10 flex items-center justify-center border-x-2 border-y transition-colors hover:brightness-95
+                                                                  {{ $cellClass }}
+                                                                  {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-inset' : '' }}"
+                                                       style="{{ $markerStyle }}"
                                                        data-tooltip="{{ json_encode($stage['tooltip'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) }}"
                                                        @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
                                                        @mouseleave="hideTooltip()"
                                                        @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
                                                        @blur="hideTooltip()"
                                                        aria-label="{{ $stage['stage_name'] }} · {{ $stage['status_label'] }} · {{ $stage['schedule']['start_label'] }}">
-                                                        @if($stage['is_go_live'])
-                                                            <span class="block h-4 w-4 rotate-45 border-2 border-white shadow-md transition-transform group-hover:scale-110 {{ $stageDot[$stage['status']] ?? 'bg-gray-400' }} {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-offset-1' : '' }}"></span>
-                                                        @else
-                                                            <span class="block h-3.5 w-3.5 rounded-full border-2 border-white shadow-md transition-transform group-hover:scale-110 {{ $stageDot[$stage['status']] ?? 'bg-gray-400' }} {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-offset-1' : '' }}"></span>
+                                                        @if($showCellLabel)
+                                                            <span class="pointer-events-none truncate px-2 text-[10px] font-bold {{ $cellTextClass }}">
+                                                                {{ $stage['stage_name'] }}
+                                                            </span>
                                                         @endif
                                                     </a>
                                                 @else
-                                                    <span class="group absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+                                                    <span class="group absolute inset-y-0 z-10 flex items-center justify-center border-x-2 border-y transition-colors hover:brightness-95
+                                                                 {{ $cellClass }}
+                                                                 {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-inset' : '' }}"
                                                           tabindex="0"
-                                                          style="left: {{ $markerLeft }}px;"
+                                                          style="{{ $markerStyle }}"
                                                           data-tooltip="{{ json_encode($stage['tooltip'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) }}"
                                                           @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
                                                           @mouseleave="hideTooltip()"
                                                           @focus="showTooltip($event, JSON.parse($el.dataset.tooltip))"
                                                           @blur="hideTooltip()"
                                                           aria-label="{{ $stage['stage_name'] }} · {{ $stage['status_label'] }} · {{ $stage['schedule']['start_label'] }}">
-                                                        @if($stage['is_go_live'])
-                                                            <span class="block h-4 w-4 rotate-45 border-2 border-white shadow-md transition-transform group-hover:scale-110 {{ $stageDot[$stage['status']] ?? 'bg-gray-400' }} {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-offset-1' : '' }}"></span>
-                                                        @else
-                                                            <span class="block h-3.5 w-3.5 rounded-full border-2 border-white shadow-md transition-transform group-hover:scale-110 {{ $stageDot[$stage['status']] ?? 'bg-gray-400' }} {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-offset-1' : '' }}"></span>
+                                                        @if($showCellLabel)
+                                                            <span class="pointer-events-none truncate px-2 text-[10px] font-bold {{ $cellTextClass }}">
+                                                                {{ $stage['stage_name'] }}
+                                                            </span>
                                                         @endif
                                                     </span>
                                                 @endif
