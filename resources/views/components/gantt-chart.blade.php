@@ -214,13 +214,17 @@
                                         @endif
                                     </div>
 
-                                    <div class="mt-1.5 flex flex-col gap-0.5 text-[10px] leading-snug text-gray-500">
-                                        <span class="flex min-w-0 items-center gap-1">
-                                            <i class="bi bi-person text-gray-400"></i>
-                                            <span class="truncate">{{ $row['creator'] }}</span>
+                                    {{-- Pembuat dan unit dibedakan bentuknya agar tidak monoton. --}}
+                                    <div class="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[10px] leading-snug">
+                                        <span class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-gray-50 py-0.5 pl-0.5 pr-2 text-gray-600 ring-1 ring-gray-200/70">
+                                            <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sp-primary/10 text-[8px] font-bold uppercase leading-none text-sp-primary">
+                                                {{ mb_substr(trim($row['creator']) !== '' ? $row['creator'] : '—', 0, 1) }}
+                                            </span>
+                                            <span class="truncate font-medium">{{ $row['creator'] }}</span>
                                         </span>
-                                        <span class="flex min-w-0 items-center gap-1">
-                                            <i class="bi bi-building text-gray-400"></i>
+
+                                        <span class="inline-flex min-w-0 items-center gap-1 text-gray-400">
+                                            <i class="bi bi-building text-[9px]"></i>
                                             <span class="truncate">{{ $row['unit'] }}</span>
                                         </span>
                                     </div>
