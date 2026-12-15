@@ -253,6 +253,55 @@ class DashboardGanttTest extends TestCase
         $this->assertSame('25/07/2026', $row['target_date']);
     }
 
+    public function test_label_tahap_dan_target_tetap_tampil_pada_zoom_tahun(): void
+    {
+        $user = $this->userWith(['manage_complaint_reports', 'view_all_approvals']);
+
+        $this->reportWithApproval($user, 'Keluhan zoom tahun.', [
+            'target_go_live' => '2026-12-25',
+        ], [
+            [
+                'stage_name' => 'Analisa',
+                'planned_start_date' => '2026-03-01',
+                'planned_end_date' => '2026-06-05',
+                'status' => ApprovalTimeline::STATUS_DONE,
+            ],
+            [
+                'stage_name' => 'Uji Coba',
+                'planned_date' => '2026-12-15',
+                'status' => ApprovalTimeline::STATUS_IN_PROGRESS,
+            ],
+        ]);
+
+        $response = $this->actingAs($user)
+            ->get(route('dashboard', ['year' => 2026, 'gantt_zoom' => 'year', 'gantt_date' => '2026-06-15']))
+            ->assertOk();
+
+        $html = $response->getContent();
+
+        // Zoom Tahun memakai sel 28px: label tidak muat di dalam bar/sel, jadi
+        // dirender sebagai label di samping bar/sel (left-full) dan tetap ada.
+        $this->assertSame(28, $response->viewData('ganttPeriod')['cell_width']);
+
+        // Label bar rentang yang lebarnya cukup tetap tampil di dalam bar.
+        $this->assertMatchesRegularExpression(
+            '/text-white\/95">\s*Analisa\s*</s',
+            $html,
+            'Label bar rentang harus tetap tampil di dalam bar pada zoom Tahun.'
+        );
+        // Label tahap bertanggal tunggal & target: di samping sel.
+        $this->assertMatchesRegularExpression(
+            '/left-full[^>]*>\s*Uji Coba\s*</s',
+            $html,
+            'Label tahap bertanggal tunggal harus tetap tampil di zoom Tahun.'
+        );
+        $this->assertMatchesRegularExpression(
+            '/left-full[^>]*>\s*25\/12\/2026\s*</s',
+            $html,
+            'Tanggal Target Go Live harus tetap tampil di zoom Tahun.'
+        );
+    }
+
     public function test_tahap_go_live_tanpa_target_dan_status_approval_tidak_berubah(): void
     {
         $user = $this->userWith(['manage_complaint_reports', 'view_all_approvals']);
@@ -561,19 +610,20 @@ class DashboardGanttTest extends TestCase
         $this->assertStringNotContainsString('rotate-45', $html);
         $this->assertStringNotContainsString('h-3.5 w-3.5 rounded-full', $html);
 
-        // Sel tanggal milestone disorot penuh: lebar satu sel dan tinggi baris penuh.
+        // Milestone berupa kotak rounded pada sel tanggal, konsisten dengan bar rentang.
         // Target Go Live 25/07 => index 24 => left 1056px.
         $this->assertStringContainsString('left: 1056px; width: 44px;', $html);
         // Uji Coba 18/07 => index 17 => left 748px; Go Live 30/07 => index 29 => left 1276px.
         $this->assertStringContainsString('left: 748px; width: 44px;', $html);
         $this->assertStringContainsString('left: 1276px; width: 44px;', $html);
 
-        $this->assertStringContainsString('inset-y-0 z-10 flex items-center justify-center', $html);
+        $this->assertStringContainsString('top-1/2 z-10 flex h-6 -translate-y-1/2 items-center justify-center rounded-md border', $html);
 
-        // Sorotan memakai warna status tahap dan pola khusus target.
-        $this->assertStringContainsString('border-blue-500 bg-blue-500/30', $html);
-        $this->assertStringContainsString('border-gray-500 bg-gray-400/35', $html);
-        $this->assertStringContainsString('border-dashed border-sp-primary bg-sp-primary/15', $html);
+        // Warna kotak memakai warna status yang sama dengan bar rentang;
+        // target tetap memakai pola putus-putus khusus.
+        $this->assertStringContainsString('bg-blue-500 border-blue-600', $html);
+        $this->assertStringContainsString('bg-gray-400 border-gray-500', $html);
+        $this->assertStringContainsString('rounded-md border border-dashed border-sp-primary bg-sp-primary/15', $html);
     }
 
     public function test_tahap_tanpa_tanggal_memiliki_indikator_informatif(): void

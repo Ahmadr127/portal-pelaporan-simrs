@@ -54,14 +54,8 @@
         'pending' => ['bi-clock', 'text-gray-400'],
     ];
 
-    // Sorotan sel penuh untuk milestone (tahap bertanggal tunggal).
-    $stageCell = [
-        'done' => 'border-emerald-500 bg-emerald-500/30',
-        'in_progress' => 'border-blue-500 bg-blue-500/30',
-        'blocked' => 'border-red-500 bg-red-500/30',
-        'pending' => 'border-gray-500 bg-gray-400/35',
-    ];
-
+    // Sorotan milestone (tahap bertanggal tunggal) memakai bentuk kotak rounded
+    // dan warna status yang sama dengan bar rentang agar konsisten.
     $stageCellText = [
         'done' => 'text-emerald-700',
         'in_progress' => 'text-blue-700',
@@ -238,7 +232,7 @@
                                      title="Hari ini"></div>
                             @endif
 
-                            {{-- Target hanya digambar bila tanggalnya tersedia: seluruh sel tanggal disorot. --}}
+                            {{-- Target hanya digambar bila tanggalnya tersedia: kotak rounded pada sel tanggal. --}}
                             @if($row['target_index'] !== null)
                                 @php
                                     $targetLeft = $row['target_index'] * $period['cell_width'];
@@ -247,7 +241,7 @@
                                 @endphp
                                 @if($row['detail_url'])
                                     <a href="{{ $row['detail_url'] }}"
-                                       class="group absolute inset-y-0 z-10 flex items-center justify-center border-x-2 border-y border-dashed border-sp-primary bg-sp-primary/15 transition-colors hover:bg-sp-primary/25"
+                                       class="group absolute top-1/2 z-10 flex h-6 -translate-y-1/2 items-center justify-center rounded-md border border-dashed border-sp-primary bg-sp-primary/15 transition-colors hover:bg-sp-primary/25"
                                        style="{{ $targetCellStyle }}"
                                        data-tooltip="{{ json_encode($row['tooltip'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) }}"
                                        @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
@@ -259,10 +253,15 @@
                                             <span class="pointer-events-none truncate px-1 text-[9px] font-bold leading-tight text-sp-primary">
                                                 {{ $row['target_date'] }}
                                             </span>
+                                        @else
+                                            {{-- Sel target sempit (zoom Tahun): tanggal ditaruh di samping sel. --}}
+                                            <span class="pointer-events-none absolute left-full top-1/2 ml-1 -translate-y-1/2 whitespace-nowrap text-[9px] font-semibold text-sp-primary">
+                                                {{ $row['target_date'] }}
+                                            </span>
                                         @endif
                                     </a>
                                 @else
-                                    <span class="group absolute inset-y-0 z-10 flex items-center justify-center border-x-2 border-y border-dashed border-sp-primary bg-sp-primary/15 transition-colors hover:bg-sp-primary/25"
+                                    <span class="group absolute top-1/2 z-10 flex h-6 -translate-y-1/2 items-center justify-center rounded-md border border-dashed border-sp-primary bg-sp-primary/15 transition-colors hover:bg-sp-primary/25"
                                           tabindex="0"
                                           style="{{ $targetCellStyle }}"
                                           data-tooltip="{{ json_encode($row['tooltip'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) }}"
@@ -273,6 +272,11 @@
                                           aria-label="Target Go Live: {{ $row['target_date'] }}">
                                         @if($showTargetLabel)
                                             <span class="pointer-events-none truncate px-1 text-[9px] font-bold leading-tight text-sp-primary">
+                                                {{ $row['target_date'] }}
+                                            </span>
+                                        @else
+                                            {{-- Sel target sempit (zoom Tahun): tanggal ditaruh di samping sel. --}}
+                                            <span class="pointer-events-none absolute left-full top-1/2 ml-1 -translate-y-1/2 whitespace-nowrap text-[9px] font-semibold text-sp-primary">
                                                 {{ $row['target_date'] }}
                                             </span>
                                         @endif
@@ -345,6 +349,7 @@
                                                 @php
                                                     $barLeft = $stage['schedule']['start_index'] * $period['cell_width'];
                                                     $barWidth = $stage['schedule']['span'] * $period['cell_width'];
+                                                    // Bar sempit (mis. zoom Tahun): label ditaruh di samping bar agar tetap terbaca.
                                                     $showBarLabel = $barWidth >= 88;
                                                 @endphp
                                                 @if($row['detail_url'])
@@ -368,6 +373,12 @@
                                                                 </span>
                                                             @endif
                                                         </span>
+                                                        @if(! $showBarLabel)
+                                                            {{-- Label di luar bar agar tetap terbaca saat bar terlalu sempit. --}}
+                                                            <span class="pointer-events-none absolute left-full top-1/2 ml-1 -translate-y-1/2 whitespace-nowrap text-[9px] font-semibold text-gray-600">
+                                                                {{ $stage['stage_name'] }}
+                                                            </span>
+                                                        @endif
                                                     </a>
                                                 @else
                                                     <span class="group absolute top-1/2 z-10 -translate-y-1/2"
@@ -387,6 +398,12 @@
                                                                 </span>
                                                             @endif
                                                         </span>
+                                                        @if(! $showBarLabel)
+                                                            {{-- Label di luar bar agar tetap terbaca saat bar terlalu sempit. --}}
+                                                            <span class="pointer-events-none absolute left-full top-1/2 ml-1 -translate-y-1/2 whitespace-nowrap text-[9px] font-semibold text-gray-600">
+                                                                {{ $stage['stage_name'] }}
+                                                            </span>
+                                                        @endif
                                                     </span>
                                                 @endif
                                             @else
@@ -394,14 +411,15 @@
                                                     $markerLeft = $stage['schedule']['marker_index'] * $period['cell_width'];
                                                     $markerStyle = 'left: '.$markerLeft.'px; width: '.$period['cell_width'].'px;';
                                                     $showCellLabel = $period['cell_width'] >= 88;
-                                                    $cellClass = $stageCell[$stage['status']] ?? 'border-gray-500 bg-gray-400/25';
+                                                    // Kotak rounded dengan warna status yang sama seperti bar rentang.
+                                                    $cellClass = $stageBar[$stage['status']] ?? 'bg-gray-400 border-gray-500';
                                                     $cellTextClass = $stageCellText[$stage['status']] ?? 'text-gray-700';
                                                 @endphp
                                                 @if($row['detail_url'])
                                                     <a href="{{ $row['detail_url'] }}"
-                                                       class="group absolute inset-y-0 z-10 flex items-center justify-center border-x-2 border-y transition-colors hover:brightness-95
+                                                       class="group absolute top-1/2 z-10 flex h-6 -translate-y-1/2 items-center justify-center rounded-md border shadow-sm transition-all hover:brightness-105
                                                                   {{ $cellClass }}
-                                                                  {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-inset' : '' }}"
+                                                                  {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-offset-1' : '' }}"
                                                        style="{{ $markerStyle }}"
                                                        data-tooltip="{{ json_encode($stage['tooltip'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) }}"
                                                        @mouseenter="showTooltip($event, JSON.parse($el.dataset.tooltip))"
@@ -410,15 +428,20 @@
                                                        @blur="hideTooltip()"
                                                        aria-label="{{ $stage['stage_name'] }} · {{ $stage['status_label'] }} · {{ $stage['schedule']['start_label'] }}">
                                                         @if($showCellLabel)
-                                                            <span class="pointer-events-none truncate px-2 text-[10px] font-bold {{ $cellTextClass }}">
+                                                            <span class="pointer-events-none truncate px-2 text-[9px] font-bold uppercase tracking-wide text-white/95">
+                                                                {{ $stage['stage_name'] }}
+                                                            </span>
+                                                        @else
+                                                            {{-- Sel milestone sempit (zoom Tahun): label ditaruh di samping sel. --}}
+                                                            <span class="pointer-events-none absolute left-full top-1/2 ml-1 -translate-y-1/2 whitespace-nowrap text-[9px] font-semibold {{ $cellTextClass }}">
                                                                 {{ $stage['stage_name'] }}
                                                             </span>
                                                         @endif
                                                     </a>
                                                 @else
-                                                    <span class="group absolute inset-y-0 z-10 flex items-center justify-center border-x-2 border-y transition-colors hover:brightness-95
+                                                    <span class="group absolute top-1/2 z-10 flex h-6 -translate-y-1/2 items-center justify-center rounded-md border shadow-sm transition-all hover:brightness-105
                                                                  {{ $cellClass }}
-                                                                 {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-inset' : '' }}"
+                                                                 {{ $stage['is_overdue'] ? 'ring-2 ring-red-500 ring-offset-1' : '' }}"
                                                           tabindex="0"
                                                           style="{{ $markerStyle }}"
                                                           data-tooltip="{{ json_encode($stage['tooltip'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) }}"
@@ -428,7 +451,12 @@
                                                           @blur="hideTooltip()"
                                                           aria-label="{{ $stage['stage_name'] }} · {{ $stage['status_label'] }} · {{ $stage['schedule']['start_label'] }}">
                                                         @if($showCellLabel)
-                                                            <span class="pointer-events-none truncate px-2 text-[10px] font-bold {{ $cellTextClass }}">
+                                                            <span class="pointer-events-none truncate px-2 text-[9px] font-bold uppercase tracking-wide text-white/95">
+                                                                {{ $stage['stage_name'] }}
+                                                            </span>
+                                                        @else
+                                                            {{-- Sel milestone sempit (zoom Tahun): label ditaruh di samping sel. --}}
+                                                            <span class="pointer-events-none absolute left-full top-1/2 ml-1 -translate-y-1/2 whitespace-nowrap text-[9px] font-semibold {{ $cellTextClass }}">
                                                                 {{ $stage['stage_name'] }}
                                                             </span>
                                                         @endif
