@@ -374,9 +374,157 @@ class ApprovalFromComplaintTest extends TestCase
         $this->actingAs($user)->get(route('approvals.edit', $approval))
             ->assertOk()
             ->assertSee('Rencana Tanggal')
+            ->assertSee('Hari H')
+            ->assertSee('Rentang')
             ->assertSee('Tipe Catatan')
             ->assertDontSee('Realisasi Tanggal')
             ->assertDontSee('Status Tahap');
+    }
+
+    public function test_rentang_tanggal_timeline_dan_mode_hari_h(): void
+    {
+        $user = $this->userWith(['manage_complaint_reports', 'manage_approvals']);
+        $category = $this->category();
+
+        $this->actingAs($user)->post(route('complaint-reports.store'), [
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Server pelaporan error.',
+        ]);
+
+        $approval = Approval::firstOrFail();
+        $start = now()->addDays(2)->toDateString();
+        $end = now()->addDays(5)->toDateString();
+        $single = now()->addMonth()->toDateString();
+
+        $this->actingAs($user)->put(route('approvals.update', $approval), [
+            'priority' => 'medium',
+            'timelines' => [
+                [
+                    'id' => '',
+                    'stage_name' => 'Perbaikan',
+                    'date_mode' => 'range',
+                    'planned_date' => $single, // diabaikan karena mode rentang
+                    'planned_start_date' => $start,
+                    'planned_end_date' => $end,
+                    'actual_date' => '',
+                    'status' => 'in_progress',
+                    'note_type' => 'fundamental',
+                    'note' => 'Dikerjakan bertahap.',
+                ],
+                [
+                    'id' => '',
+                    'stage_name' => 'Go Live',
+                    'date_mode' => 'single',
+                    'planned_date' => $single,
+                    'planned_start_date' => $start, // diabaikan karena mode hari H
+                    'planned_end_date' => $end,
+                    'actual_date' => '',
+                    'status' => 'pending',
+                    'note_type' => 'fundamental',
+                    'note' => '',
+                ],
+            ],
+        ])->assertRedirect(route('approvals.show', $approval));
+
+        $range = $approval->timelines()->where('stage_name', 'Perbaikan')->firstOrFail();
+        $this->assertTrue($range->isDateRange());
+        $this->assertSame($start, $range->planned_start_date?->toDateString());
+        $this->assertSame($end, $range->planned_end_date?->toDateString());
+        $this->assertNull($range->planned_date);
+
+        $hariH = $approval->timelines()->where('stage_name', 'Go Live')->firstOrFail();
+        $this->assertFalse($hariH->isDateRange());
+        $this->assertSame($single, $hariH->planned_date?->toDateString());
+        $this->assertNull($hariH->planned_start_date);
+        $this->assertNull($hariH->planned_end_date);
+
+        $this->actingAs($user)->get(route('approvals.edit', $approval))
+            ->assertOk()
+            ->assertSee('Hari H')
+            ->assertSee('Rentang');
+
+        $this->actingAs($user)->get(route('approvals.show', $approval))
+            ->assertOk()
+            ->assertSee($range->plannedPeriodLabel());
+
+        // Beralih kembali ke Hari H akan membersihkan tanggal rentang.
+        $this->actingAs($user)->put(route('approvals.update', $approval), [
+            'priority' => 'medium',
+            'timelines' => [
+                [
+                    'id' => $range->id,
+                    'stage_name' => 'Perbaikan',
+                    'date_mode' => 'single',
+                    'planned_date' => $start,
+                    'actual_date' => '',
+                    'status' => 'in_progress',
+                    'note_type' => 'fundamental',
+                    'note' => 'Dikerjakan pada hari H.',
+                ],
+                [
+                    'id' => $hariH->id,
+                    'stage_name' => 'Go Live',
+                    'date_mode' => 'single',
+                    'planned_date' => $single,
+                    'actual_date' => '',
+                    'status' => 'pending',
+                    'note_type' => 'fundamental',
+                    'note' => '',
+                ],
+            ],
+        ])->assertRedirect(route('approvals.show', $approval));
+
+        $range->refresh();
+        $this->assertFalse($range->isDateRange());
+        $this->assertSame($start, $range->planned_date?->toDateString());
+        $this->assertNull($range->planned_start_date);
+        $this->assertNull($range->planned_end_date);
+    }
+
+    public function test_validasi_rentang_tanggal_timeline(): void
+    {
+        $user = $this->userWith(['manage_complaint_reports', 'manage_approvals']);
+        $category = $this->category();
+
+        $this->actingAs($user)->post(route('complaint-reports.store'), [
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Aplikasi radiologi error.',
+        ]);
+
+        $approval = Approval::firstOrFail();
+        $base = [
+            'priority' => 'medium',
+            'timelines' => [[
+                'id' => '',
+                'stage_name' => 'Go Live',
+                'date_mode' => 'range',
+                'planned_date' => '',
+                'actual_date' => '',
+                'status' => 'pending',
+                'note_type' => 'fundamental',
+                'note' => '',
+            ]],
+        ];
+
+        // Tanggal selesai sebelum tanggal mulai ditolak.
+        $this->actingAs($user)->put(route('approvals.update', $approval), array_merge($base, [
+            'timelines' => [array_merge($base['timelines'][0], [
+                'planned_start_date' => now()->addDays(5)->toDateString(),
+                'planned_end_date' => now()->addDays(2)->toDateString(),
+            ])],
+        ]))->assertSessionHasErrors('timelines.0.planned_end_date');
+
+        // Hanya mengisi tanggal mulai tanpa tanggal selesai ditolak.
+        $this->actingAs($user)->put(route('approvals.update', $approval), array_merge($base, [
+            'timelines' => [array_merge($base['timelines'][0], [
+                'planned_start_date' => now()->addDays(2)->toDateString(),
+                'planned_end_date' => '',
+            ])],
+        ]))->assertSessionHasErrors('timelines.0.planned_end_date');
+
+        $this->assertSame(0, $approval->timelines()->count());
     }
 
     public function test_status_tahap_diperbarui_dari_halaman_detail(): void

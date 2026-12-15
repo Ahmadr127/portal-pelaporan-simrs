@@ -145,7 +145,7 @@
                                     @endif
                                 </div>
                                 <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-500">
-                                    <span><i class="bi bi-calendar-event"></i> Rencana: {{ $timeline->planned_date?->format('d/m/Y') ?? '—' }}</span>
+                                    <span><i class="bi bi-calendar-event"></i> Rencana: {{ $timeline->plannedPeriodLabel() }}</span>
                                 </div>
                                 @if($timeline->note)
                                     <div class="mt-2 rounded-md px-3 py-2 text-xs {{ $isAlert ? 'bg-amber-50 border border-amber-200 text-amber-900' : 'bg-slate-50 border border-slate-200 text-slate-700' }}">

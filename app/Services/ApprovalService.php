@@ -163,10 +163,24 @@ class ApprovalService
                 $timeline = $approval->timelines()->whereKey((int) $row['id'])->first();
             }
 
+            // Mode tanggal: "single" (hari H, kolom planned_date) atau "range"
+            // (start-end, kolom planned_start_date/planned_end_date). Bila mode
+            // tidak dikirim, inferensi dari ada/tidaknya tanggal rentang.
+            $dateMode = $row['date_mode'] ?? null;
+            if (! in_array($dateMode, ApprovalTimeline::DATE_MODES, true)) {
+                $hasRange = ! empty($row['planned_start_date']) || ! empty($row['planned_end_date']);
+                $dateMode = $hasRange
+                    ? ApprovalTimeline::DATE_MODE_RANGE
+                    : ApprovalTimeline::DATE_MODE_SINGLE;
+            }
+            $isRange = $dateMode === ApprovalTimeline::DATE_MODE_RANGE;
+
             $attributes = [
                 'stage_name' => trim((string) ($row['stage_name'] ?? '')),
                 'sequence' => $index + 1,
-                'planned_date' => ($row['planned_date'] ?? null) ?: null,
+                'planned_date' => ! $isRange ? (($row['planned_date'] ?? null) ?: null) : null,
+                'planned_start_date' => $isRange ? (($row['planned_start_date'] ?? null) ?: null) : null,
+                'planned_end_date' => $isRange ? (($row['planned_end_date'] ?? null) ?: null) : null,
                 'actual_date' => ($row['actual_date'] ?? null) ?: null,
                 'status' => ($row['status'] ?? null) ?: ApprovalTimeline::STATUS_PENDING,
                 'note_type' => ($row['note_type'] ?? null) ?: 'fundamental',

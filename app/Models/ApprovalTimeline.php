@@ -39,11 +39,21 @@ class ApprovalTimeline extends Model
         'alert' => 'Alert',
     ];
 
+    public const DATE_MODE_SINGLE = 'single';
+    public const DATE_MODE_RANGE = 'range';
+
+    public const DATE_MODES = [
+        self::DATE_MODE_SINGLE,
+        self::DATE_MODE_RANGE,
+    ];
+
     protected $fillable = [
         'approval_id',
         'stage_name',
         'sequence',
         'planned_date',
+        'planned_start_date',
+        'planned_end_date',
         'actual_date',
         'status',
         'note_type',
@@ -56,6 +66,8 @@ class ApprovalTimeline extends Model
             'approval_id' => 'integer',
             'sequence' => 'integer',
             'planned_date' => 'date',
+            'planned_start_date' => 'date',
+            'planned_end_date' => 'date',
             'actual_date' => 'date',
         ];
     }
@@ -81,12 +93,39 @@ class ApprovalTimeline extends Model
             || str_contains(mb_strtolower((string) $this->stage_name), 'golive');
     }
 
+    /**
+     * Apakah tahap memakai rentang tanggal (start-end) alih-alih hari H.
+     */
+    public function isDateRange(): bool
+    {
+        return $this->planned_start_date !== null || $this->planned_end_date !== null;
+    }
+
+    /**
+     * Label rencana tanggal: satu tanggal (hari H) atau rentang start-end.
+     */
+    public function plannedPeriodLabel(): string
+    {
+        if ($this->isDateRange()) {
+            $dates = array_filter([
+                $this->planned_start_date?->format('d/m/Y'),
+                $this->planned_end_date?->format('d/m/Y'),
+            ]);
+
+            return $dates !== [] ? implode(' – ', $dates) : '—';
+        }
+
+        return $this->planned_date?->format('d/m/Y') ?? '—';
+    }
+
     public function isOverdue(): bool
     {
-        if (! $this->planned_date || $this->status === self::STATUS_DONE) {
+        $deadline = $this->planned_end_date ?? $this->planned_date ?? $this->planned_start_date;
+
+        if (! $deadline || $this->status === self::STATUS_DONE) {
             return false;
         }
 
-        return $this->planned_date->isPast();
+        return $deadline->isPast();
     }
 }

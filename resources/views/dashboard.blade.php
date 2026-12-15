@@ -237,7 +237,7 @@
                                 <div class="text-xs text-gray-500 mt-0.5 truncate">{{ $timeline->approval?->title }}</div>
                             </div>
                             <span class="text-[11px] font-semibold whitespace-nowrap {{ $timeline->isOverdue() ? 'text-red-600' : 'text-gray-500' }}">
-                                {{ $timeline->planned_date?->format('d/m/Y') }}
+                                {{ $timeline->plannedPeriodLabel() }}
                             </span>
                         </div>
                         <div class="mt-1 flex items-center gap-2 text-[11px]">

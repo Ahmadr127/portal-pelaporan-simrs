@@ -150,8 +150,12 @@ class DashboardController extends Controller
             ->with('approval')
             ->whereHas('approval', fn ($q) => $applyScope($q))
             ->whereIn('status', [ApprovalTimeline::STATUS_PENDING, ApprovalTimeline::STATUS_IN_PROGRESS, ApprovalTimeline::STATUS_BLOCKED])
-            ->whereNotNull('planned_date')
-            ->orderBy('planned_date')
+            ->where(function ($query) {
+                $query->whereNotNull('planned_date')
+                    ->orWhereNotNull('planned_start_date')
+                    ->orWhereNotNull('planned_end_date');
+            })
+            ->orderByRaw('COALESCE(planned_date, planned_start_date, planned_end_date) asc')
             ->limit(8)
             ->get();
 

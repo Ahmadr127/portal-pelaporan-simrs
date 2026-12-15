@@ -223,7 +223,10 @@ class ApprovalController extends Controller
             'timelines' => ['nullable', 'array'],
             'timelines.*.id' => ['nullable', 'integer'],
             'timelines.*.stage_name' => ['required', 'string', 'max:120'],
+            'timelines.*.date_mode' => ['nullable', Rule::in(ApprovalTimeline::DATE_MODES)],
             'timelines.*.planned_date' => ['nullable', 'date'],
+            'timelines.*.planned_start_date' => ['nullable', 'date', 'required_with:timelines.*.planned_end_date'],
+            'timelines.*.planned_end_date' => ['nullable', 'date', 'after_or_equal:timelines.*.planned_start_date', 'required_with:timelines.*.planned_start_date'],
             'timelines.*.actual_date' => ['nullable', 'date'],
             'timelines.*.status' => ['required', Rule::in(ApprovalTimeline::STATUSES)],
             'timelines.*.note_type' => ['nullable', Rule::in(ApprovalTimeline::NOTE_TYPES)],
@@ -231,6 +234,9 @@ class ApprovalController extends Controller
         ], [
             'timelines.*.stage_name.required' => 'Nama tahap timeline wajib diisi.',
             'timelines.*.status.required' => 'Status tahap wajib dipilih.',
+            'timelines.*.planned_start_date.required_with' => 'Tanggal mulai wajib diisi bila tanggal selesai diisi.',
+            'timelines.*.planned_end_date.required_with' => 'Tanggal selesai wajib diisi bila tanggal mulai diisi.',
+            'timelines.*.planned_end_date.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
         ]);
     }
 }

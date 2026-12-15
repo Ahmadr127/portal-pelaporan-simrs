@@ -65,7 +65,9 @@ Catatan: kolom `proposal` **dihapus** — teks keluhan sudah menjadi dasar keput
 | `approval_id` | FK cascade | Relasi approval |
 | `stage_name` | string(120) | Nama tahap, mis. Analisa/Desain/UAT/Go Live |
 | `sequence` | integer | Urutan tahap (1-based) |
-| `planned_date` | date nullable | Rencana tanggal |
+| `planned_date` | date nullable | Rencana tanggal tunggal (mode Hari H) |
+| `planned_start_date` | date nullable | Awal rentang tanggal (mode Rentang) |
+| `planned_end_date` | date nullable | Akhir rentang tanggal (mode Rentang) |
 | `actual_date` | date nullable | Realisasi tanggal (tidak lagi diinput dari UI; nilai lama dipertahankan) |
 | `status` | string(20) | `pending`, `in_progress`, `done`, `blocked` |
 | `note_type` | string(20) nullable | `fundamental` atau `alert`; opsional, kosong disimpan sebagai `fundamental` |
@@ -73,6 +75,12 @@ Catatan: kolom `proposal` **dihapus** — teks keluhan sudah menjadi dasar keput
 | timestamps | | |
 
 Keputusan: **satu note per timeline**, dengan `note_type` sebagai penanda jenis. Tidak memakai dua kolom terpisah (`note_fundamental` + `note_alert`).
+
+Rencana tanggal per tahap punya dua mode yang dipilih lewat toggle:
+- **Hari H** — satu tanggal, disimpan di `planned_date` (perilaku lama).
+- **Rentang** — tanggal mulai dan selesai, disimpan di `planned_start_date` dan `planned_end_date`.
+
+Saat disimpan, tanggal dari mode yang tidak dipakai dikosongkan. Tanggal selesai tidak boleh sebelum tanggal mulai, dan bila salah satu tanggal rentang diisi maka pasangannya wajib diisi.
 
 ### 5.3 `approval_histories`
 | Kolom | Tipe | Keterangan |
@@ -162,7 +170,7 @@ Catatan implementasi:
 ## 10. Asumsi dan Catatan Teknis
 - Approval selalu berasal dari keluhan; tidak ada route create/store manual.
 - Unit mengikuti unit keluhan; nama unit disimpan sebagai snapshot agar riwayat stabil.
-- Timeline menyimpan rencana tanggal; realisasi tanggal tidak lagi diinput dari UI (nilai lama dipertahankan).
+- Timeline menyimpan rencana tanggal dalam mode Hari H (satu tanggal) atau Rentang (start-end), dipilih lewat toggle; realisasi tanggal tidak lagi diinput dari UI (nilai lama dipertahankan).
 - Tahap terakhir wajib bernama Go Live (dideteksi case-insensitive: `go live` / `golive`).
 - Approval memiliki riwayat aksi dan tercatat di audit log.
 - Data approval dapat difilter per unit, tahun, status, prioritas, dan pencarian.
@@ -170,7 +178,7 @@ Catatan implementasi:
 - Reviewer/approver tanpa `view_all_approvals` tetap dapat membuka detail approval lewat `canViewAllApprovals()`.
 - Data lama berstatus `go_live` tetap ditampilkan; status tersebut tidak lagi dihasilkan oleh aksi baru.
 - Pelaporan lama tanpa approval harus tetap tampil dan bisa diekspor.
-- Form edit timeline hanya mengelola nama tahap, rencana tanggal, tipe catatan, dan note. **Status tahap** diubah dari halaman detail melalui `POST /approvals/{approval}/timelines/{timeline}/status`.
+- Form edit timeline hanya mengelola nama tahap, rencana tanggal (mode Hari H atau Rentang), tipe catatan, dan note. **Status tahap** diubah dari halaman detail melalui `POST /approvals/{approval}/timelines/{timeline}/status`.
 - **Realisasi tanggal** tidak lagi diinput dari form edit dan tidak ditampilkan pada timeline detail; nilai lama tetap disimpan.
 - Aksi keputusan (Setujui/Minta Revisi/Tolak) berada dalam komponen modal terpisah `components/approvals/action-modal.blade.php`.
 - Tombol **Tindak Lanjut** (menuju edit timeline) diletakkan pada header kartu "Timeline Tindak Lanjut" di halaman detail.
@@ -191,6 +199,7 @@ Catatan implementasi:
 - [x] Detail pelaporan diarahkan ke detail gabungan; pelaporan lama tanpa approval tetap tampil.
 - [x] Approval dapat diperbarui (prioritas, target, timeline) dengan validasi.
 - [x] Timeline dapat ditambah/diurutkan; tahap terakhir Go Live.
+- [x] Rencana tanggal tiap tahap mendukung Hari H atau rentang start-end lewat toggle; tanggal selesai divalidasi tidak boleh sebelum tanggal mulai.
 - [x] Note fundamental/alert tersimpan dan tampil per timeline; tipe catatan opsional.
 - [x] Aksi submit/review/approve/reject/revision/implementation berfungsi dan tercatat.
 - [x] Aksi dan route Go Live sudah dihapus.
@@ -200,4 +209,4 @@ Catatan implementasi:
 - [x] Dashboard menampilkan milestone approval dan filter unit/tahun/status.
 - [x] Audit log mencatat create/update/delete approval dan timeline.
 - [x] Halaman responsif desktop/mobile.
-- [x] Test backend lulus (`ApprovalFromComplaintTest`, 20 test; total 22 test) plus smoke test halaman/route.
+- [x] Test backend lulus (`ApprovalFromComplaintTest`, 22 test; total 24 test, 111 assertion) plus smoke test halaman/route.

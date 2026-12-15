@@ -40,6 +40,7 @@ Status: **SELESAI** — seluruh tahap di bawah sudah dikerjakan dan diverifikasi
   - tahap terakhir wajib Go Live,
   - status tahap & tipe note dibatasi enum,
   - tipe catatan opsional (kosong menjadi fundamental),
+  - mode tanggal dibatasi `single`/`range`; tanggal selesai tidak boleh sebelum mulai dan pasangan tanggal rentang wajib lengkap,
   - aksi divalidasi terhadap `allowedActions()`.
 - [x] Scope data: "Pelaporan Keluhan" untuk milik sendiri, "Report Pelaporan" untuk semua.
 - [x] Catat aksi status ke `approval_histories` dan audit log.
@@ -53,7 +54,7 @@ Status: **SELESAI** — seluruh tahap di bawah sudah dikerjakan dan diverifikasi
 - [x] `complaint-reports/partials/report-content.blade.php`: markup daftar keluhan + lampiran dipakai bersama detail gabungan dan detail pelaporan lama.
 - [x] `complaint-reports/show.blade.php` menjadi view sederhana untuk pelaporan lama tanpa approval; detail dengan approval diarahkan ke halaman gabungan.
 - [x] Komponen `components/approvals/action-modal.blade.php`: modal aksi Setujui/Minta Revisi/Tolak + alur status.
-- [x] Komponen `components/approvals/form.blade.php`: tambah/hapus/naik/turun baris, tombol "Tambah Go Live", status/realisasi dipertahankan lewat hidden input.
+- [x] Komponen `components/approvals/form.blade.php`: tambah/hapus/naik/turun baris, tombol "Tambah Go Live", toggle **Hari H / Rentang** pada rencana tanggal, status/realisasi dipertahankan lewat hidden input.
 - [x] Tampilkan badge alert/peringatan untuk timeline terlambat atau note `alert`.
 - [x] `complaint-reports/create` & `edit`: disederhanakan menjadi satu keluhan per input.
 - [x] `complaint-reports/index` & `report`: kolom status approval, tahap/progres, target, aksi Detail (detail gabungan) + Persetujuan (edit timeline).
@@ -79,17 +80,18 @@ Status: **SELESAI** — seluruh tahap di bawah sudah dikerjakan dan diverifikasi
 - [x] Skema `db_user` tidak diubah.
 
 ### Tahap 7 — Pengujian
-- [x] Feature test permanen `ApprovalFromComplaintTest` (20 skenario integrasi + permission).
+- [x] Feature test permanen `ApprovalFromComplaintTest` (22 skenario integrasi + permission).
 - [x] Verifikasi approval otomatis dibuat saat keluhan disimpan, dan tidak duplikat.
 - [x] Verifikasi alur status sampai `implementation` beserta riwayat.
 - [x] Verifikasi aturan timeline: tanpa Go Live ditolak, Go Live bukan terakhir ditolak, sync tambah/ubah/hapus benar.
 - [x] Verifikasi status tahap diubah dari halaman detail (termasuk penolakan non-pemilik).
 - [x] Verifikasi form edit tidak lagi memuat Realisasi Tanggal/Status Tahap.
+- [x] Verifikasi toggle Hari H/Rentang: mode rentang menyimpan start-end dan mengosongkan tanggal tunggal, mode hari H sebaliknya; validasi selesai ≥ mulai dan pasangan tanggal wajib lengkap.
 - [x] Verifikasi permission matrix: reviewer tidak bisa approve (403), approver tidak bisa review (403), tanpa permission 403, scoping own-vs-other benar.
 - [x] Verifikasi detail pelaporan dengan approval diarahkan ke detail gabungan; pembaca report juga diarahkan; pelaporan lama tanpa approval tetap dirender.
 - [x] Verifikasi render halaman: dashboard, pelaporan, report, detail gabungan (keluhan + lampiran + timeline), edit, keluhan (200).
 - [x] Verifikasi agregasi dashboard terisi dan zero-filled.
-- [x] `php artisan test` lulus (22 test, 83 assertion).
+- [x] `php artisan test` lulus (24 test, 111 assertion).
 - [x] Smoke test HTTP seluruh route GET utama: tidak ada error 5xx; pelaporan, roles, audit log, dan export tetap 200.
 - [x] Data keluhan lama (tanpa approval) tetap tampil dan bisa diexport.
 
@@ -102,6 +104,7 @@ Status: **SELESAI** — seluruh tahap di bawah sudah dikerjakan dan diverifikasi
 ## 3. File yang Dikerjakan
 - `database/migrations/2026_12_14_000001_create_approvals_table.php` (3 tabel)
 - `database/migrations/2026_12_15_000001_link_approvals_to_complaint_reports.php` (relasi keluhan + hapus `proposal`)
+- `database/migrations/2026_12_15_000002_add_planned_range_to_approval_timelines_table.php` (rentang tanggal timeline)
 - `app/Models/Approval.php`
 - `app/Models/ApprovalTimeline.php`
 - `app/Models/ApprovalHistory.php`
@@ -156,6 +159,7 @@ Catatan: `resources/views/approvals/create.blade.php` dan `resources/views/appro
    - Tahap terakhir wajib Go Live (ditolak bila bukan).
    - Status tahap diubah dari halaman detail; perubahan tercatat.
    - Realisasi tanggal tidak lagi diinput dari form dan tidak ditampilkan.
+   - Rencana tanggal mendukung mode Hari H dan Rentang (start-end) lewat toggle.
    - Note fundamental dan alert tampil di detail; tipe catatan opsional.
 5. **Dashboard** — lulus.
    - Angka kartu sesuai data.
@@ -173,6 +177,7 @@ Catatan: `resources/views/approvals/create.blade.php` dan `resources/views/appro
 - Detail pelaporan & persetujuan (gabungan): `GET /approvals/{approval}`; edit timeline: `GET /approvals/{approval}/edit`.
 - `GET /complaint-reports/{report}` dan `GET /report-complaints/{report}` mengarahkan ke detail gabungan bila approval ada dan pengguna berhak membukanya; tanpa approval, view detail pelaporan lama yang dipakai.
 - Status tahap timeline diubah dari halaman detail melalui `POST /approvals/{approval}/timelines/{timeline}/status`.
+- Rencana tanggal timeline: mode `single` memakai `planned_date`; mode `range` memakai `planned_start_date` + `planned_end_date`. Mode dipilih lewat toggle di form edit, dan tanggal mode lain dikosongkan saat disimpan.
 - Approval dibuat otomatis; tidak ada route `approvals.create`/`approvals.store`/`approvals.destroy`.
 - Edit timeline diizinkan untuk pemilik keluhan **atau** pemegang `approve_approvals`; submit hanya untuk pemilik.
 - Aksi keputusan berada dalam modal `components/approvals/action-modal.blade.php`.
