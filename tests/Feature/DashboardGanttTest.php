@@ -455,8 +455,10 @@ class DashboardGanttTest extends TestCase
         // "Juli 2026" hanya muncul sekali, yaitu pada header kalender.
         $this->assertSame(1, substr_count($html, 'Juli 2026'));
 
-        // Rentang tanggal ringkas di toolbar tidak mengulang nama bulan.
-        $this->assertStringContainsString('01/07/2026 – 31/07/2026', $html);
+        // Toolbar tidak lagi mengulang rentang tanggal penuh maupun teks petunjuk gulir.
+        $this->assertStringNotContainsString('01/07/2026 – 31/07/2026', $html);
+        $this->assertStringNotContainsString('Gulir ke samping', $html);
+        $this->assertStringContainsString('31 hari', $html);
     }
 
     public function test_area_timeline_tetap_dapat_di_scroll_horizontal(): void

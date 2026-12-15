@@ -90,54 +90,46 @@
 @endphp
 
 <div x-data="ganttChart()" class="relative">
-    {{-- Kontrol zoom dan navigasi periode. --}}
+    {{-- Kontrol navigasi dan zoom periode: dua baris ringkas. --}}
     <div class="border-b border-gray-100 bg-gray-50/70">
-        <div class="flex flex-col lg:flex-row">
-            <div class="w-full border-b border-gray-200 px-4 py-3 lg:w-[26rem] lg:shrink-0 lg:border-b-0 lg:border-r">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Zoom</span>
-                    <span class="text-[10px] text-gray-400">{{ $period['day_count'] }} hari</span>
-                </div>
-                <div class="mt-1.5 inline-flex rounded-lg border border-gray-200 bg-white p-0.5 shadow-sm">
-                    @foreach(['year' => 'Tahun', 'month' => 'Bulan', 'week' => 'Minggu'] as $key => $label)
-                        <a href="{{ $navigation[$key] }}"
-                           class="rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors {{ $zoom === $key ? 'bg-sp-primary text-white shadow-sm' : 'text-gray-500 hover:text-sp-primary' }}">
-                            {{ $label }}
-                        </a>
-                    @endforeach
-                </div>
+        <div class="flex items-center justify-between gap-2 px-4 py-2.5">
+            <div class="flex items-center gap-1.5">
+                <a href="{{ $navigation['prev'] }}"
+                   class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 hover:text-sp-primary"
+                   title="Periode sebelumnya">
+                    <i class="bi bi-chevron-left text-[11px]"></i>
+                </a>
+                <a href="{{ $navigation['today'] }}"
+                   class="inline-flex h-7 items-center rounded-md border border-gray-300 bg-white px-2.5 text-[11px] font-semibold text-gray-600 hover:bg-gray-50 hover:text-sp-primary">
+                    Hari Ini
+                </a>
+                <a href="{{ $navigation['next'] }}"
+                   class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 hover:text-sp-primary"
+                   title="Periode berikutnya">
+                    <i class="bi bi-chevron-right text-[11px]"></i>
+                </a>
             </div>
 
-            <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 px-4 py-3">
-                <div class="flex items-center gap-1.5">
-                    <a href="{{ $navigation['prev'] }}"
-                       class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 hover:text-sp-primary"
-                       title="Periode sebelumnya">
-                        <i class="bi bi-chevron-left text-[11px]"></i>
-                    </a>
-                    <a href="{{ $navigation['today'] }}"
-                       class="inline-flex h-7 items-center rounded-md border border-gray-300 bg-white px-2.5 text-[11px] font-semibold text-gray-600 hover:bg-gray-50 hover:text-sp-primary">
-                        Hari Ini
-                    </a>
-                    <a href="{{ $navigation['next'] }}"
-                       class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 hover:text-sp-primary"
-                       title="Periode berikutnya">
-                        <i class="bi bi-chevron-right text-[11px]"></i>
-                    </a>
-                </div>
+            <div class="text-[11px] font-semibold text-gray-500">
+                @if($zoom === 'year')
+                    {{ $period['label'] }} · {{ $period['day_count'] }} hari
+                @elseif($zoom === 'week')
+                    {{ $period['start']->format('d/m/Y') }} – {{ $period['end']->format('d/m/Y') }} · {{ $period['day_count'] }} hari
+                @else
+                    {{-- Nama bulan sudah tampil di header kalender; cukup jumlah hari. --}}
+                    {{ $period['day_count'] }} hari
+                @endif
+            </div>
+        </div>
 
-                <div class="text-sm font-bold text-sp-navy">
-                    @if($zoom === 'month')
-                        {{-- Nama bulan sudah tampil di header kalender; hindari duplikasi. --}}
-                        <span class="text-[11px] font-semibold text-gray-500">{{ $period['start']->format('d/m/Y') }} – {{ $period['end']->format('d/m/Y') }}</span>
-                    @else
-                        {{ $period['label'] }}
-                    @endif
-                </div>
-
-                <div class="hidden text-[10px] text-gray-400 sm:block">
-                    Gulir ke samping untuk melihat seluruh periode
-                </div>
+        <div class="border-t border-gray-100 px-4 py-2">
+            <div class="inline-flex rounded-lg border border-gray-200 bg-white p-0.5 shadow-sm">
+                @foreach(['year' => 'Tahun', 'month' => 'Bulan', 'week' => 'Minggu'] as $key => $label)
+                    <a href="{{ $navigation[$key] }}"
+                       class="rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors {{ $zoom === $key ? 'bg-sp-primary text-white shadow-sm' : 'text-gray-500 hover:text-sp-primary' }}">
+                        {{ $label }}
+                    </a>
+                @endforeach
             </div>
         </div>
     </div>
