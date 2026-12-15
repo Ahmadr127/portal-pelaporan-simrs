@@ -507,6 +507,51 @@ class ApprovalFromComplaintTest extends TestCase
         $this->assertNull($range->planned_end_date);
     }
 
+    public function test_admin_dapat_mengisi_harapan_solusi(): void
+    {
+        $user = $this->userWith(['manage_complaint_reports', 'manage_approval_timelines']);
+        $category = $this->category();
+
+        $this->actingAs($user)->post(route('complaint-reports.store'), [
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Halaman login kurang bagus.',
+        ]);
+
+        $approval = Approval::firstOrFail();
+
+        $this->actingAs($user)
+            ->put(route('approvals.update', $approval), [
+                'priority' => 'medium',
+                'harapan_solusi' => 'Ubah tema login menjadi pink sesuai harapan pelapor.',
+                'timelines' => [[
+                    'id' => '',
+                    'stage_name' => 'Go Live',
+                    'date_mode' => 'single',
+                    'planned_date' => now()->addDays(7)->toDateString(),
+                    'actual_date' => '',
+                    'status' => 'pending',
+                    'note_type' => 'fundamental',
+                    'note' => '',
+                ]],
+            ])
+            ->assertRedirect(route('approvals.show', $approval));
+
+        $approval->refresh();
+        $this->assertSame('Ubah tema login menjadi pink sesuai harapan pelapor.', $approval->harapan_solusi);
+
+        // Terisi kembali di form edit dan tampil di halaman detail.
+        $this->actingAs($user)->get(route('approvals.edit', $approval))
+            ->assertOk()
+            ->assertSee('name="harapan_solusi"', false)
+            ->assertSee('Ubah tema login menjadi pink sesuai harapan pelapor.');
+
+        $this->actingAs($user)->get(route('approvals.show', $approval))
+            ->assertOk()
+            ->assertSee('Harapan / Solusi')
+            ->assertSee('Ubah tema login menjadi pink sesuai harapan pelapor.');
+    }
+
     public function test_validasi_rentang_tanggal_timeline(): void
     {
         $user = $this->userWith(['manage_complaint_reports', 'manage_approval_timelines']);

@@ -82,6 +82,10 @@ class ApprovalController extends Controller
                 $attributes['target_go_live'] = $data['target_go_live'] ?: null;
             }
 
+            if (array_key_exists('harapan_solusi', $data)) {
+                $attributes['harapan_solusi'] = $data['harapan_solusi'] ?: null;
+            }
+
             if ($attributes !== []) {
                 $approval->update($attributes);
             }
@@ -230,6 +234,7 @@ class ApprovalController extends Controller
         return $request->validate([
             'priority' => ['nullable', Rule::in(Approval::PRIORITIES)],
             'target_go_live' => ['nullable', 'date'],
+            'harapan_solusi' => ['nullable', 'string', 'max:5000'],
             'timelines' => ['nullable', 'array'],
             'timelines.*.id' => ['nullable', 'integer'],
             'timelines.*.stage_name' => ['required', 'string', 'max:120'],
@@ -242,6 +247,7 @@ class ApprovalController extends Controller
             'timelines.*.note_type' => ['nullable', Rule::in(ApprovalTimeline::NOTE_TYPES)],
             'timelines.*.note' => ['nullable', 'string', 'max:2000'],
         ], [
+            'harapan_solusi.max' => 'Harapan/Solusi maksimal 5000 karakter.',
             'timelines.*.stage_name.required' => 'Nama tahap timeline wajib diisi.',
             'timelines.*.status.required' => 'Status tahap wajib dipilih.',
             'timelines.*.planned_start_date.required_with' => 'Tanggal mulai wajib diisi bila tanggal selesai diisi.',

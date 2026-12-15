@@ -87,6 +87,13 @@
             </div>
         @endif
 
+        @if($approval->harapan_solusi)
+            <div class="mt-4 border-t border-gray-100 pt-4">
+                <div class="text-[11px] uppercase font-semibold text-gray-400 mb-1">Harapan / Solusi</div>
+                <div class="text-sm text-gray-800 whitespace-pre-line">{{ $approval->harapan_solusi }}</div>
+            </div>
+        @endif
+
         @if(auth()->user()->canDecideApprovals())
             <div class="mt-4">
                 <x-approvals.action-modal :approval="$approval" :allowed-actions="$allowedActions" />

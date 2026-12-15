@@ -63,6 +63,7 @@ class Approval extends Model
         'status',
         'priority',
         'target_go_live',
+        'harapan_solusi',
         'submitted_at',
         'reviewed_at',
         'approved_at',
