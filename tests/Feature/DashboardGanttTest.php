@@ -558,7 +558,61 @@ class DashboardGanttTest extends TestCase
             ->get(route('dashboard', ['year' => 2026, 'gantt_zoom' => 'month', 'gantt_date' => '2026-07-15']))
             ->assertOk()
             ->assertSee('Jadwal belum ditentukan')
-            ->assertSee('Belum dijadwalkan');
+            ->assertSee('Belum dijadwalkan')
+            // Garis pemandu putus-putus di sel timeline sudah dihapus.
+            ->assertDontSee('border-t border-dashed');
+    }
+
+    public function test_panel_kiri_tahap_tidak_menampilkan_tanggal(): void
+    {
+        $user = $this->userWith(['manage_complaint_reports', 'view_all_approvals']);
+
+        $this->reportWithApproval($user, 'Keluhan tanpa tanggal di panel kiri.', [
+            'target_go_live' => '2026-07-25',
+        ], [
+            [
+                'stage_name' => 'Analisa',
+                'planned_start_date' => '2026-07-10',
+                'planned_end_date' => '2026-07-14',
+                'status' => ApprovalTimeline::STATUS_DONE,
+            ],
+            [
+                'stage_name' => 'Uji Coba',
+                'planned_date' => '2026-07-18',
+                'status' => ApprovalTimeline::STATUS_IN_PROGRESS,
+            ],
+            [
+                'stage_name' => 'Go Live',
+                'status' => ApprovalTimeline::STATUS_PENDING,
+            ],
+        ]);
+
+        $response = $this->actingAs($user)
+            ->get(route('dashboard', ['year' => 2026, 'gantt_zoom' => 'month', 'gantt_date' => '2026-07-15']))
+            ->assertOk();
+
+        $html = $response->getContent();
+
+        // Ambil hanya blok panel kiri baris tahap, lalu pastikan tidak memuat tanggal.
+        $leftPanels = [];
+        preg_match_all(
+            '/sticky left-0 z-20 w-\[26rem\][^>]*bg-gray-50[^>]*>(.*?)<div class="relative min-h-10/s',
+            $html,
+            $leftPanels
+        );
+
+        $this->assertNotEmpty($leftPanels[1], 'Panel kiri baris tahap harus ditemukan.');
+
+        $leftText = implode(' ', $leftPanels[1]);
+        $this->assertStringNotContainsString('10/07/2026', $leftText);
+        $this->assertStringNotContainsString('14/07/2026', $leftText);
+        $this->assertStringNotContainsString('18/07/2026', $leftText);
+
+        // Nomor, nama tahap, dan status tetap ada; tahap tanpa tanggal ditandai.
+        $this->assertStringContainsString('Analisa', $leftText);
+        $this->assertStringContainsString('Uji Coba', $leftText);
+        $this->assertStringContainsString('Go Live', $leftText);
+        $this->assertStringContainsString('Belum dijadwalkan', $leftText);
     }
 
     public function test_pengguna_tanpa_view_all_hanya_melihat_pelaporannya(): void

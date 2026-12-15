@@ -67,7 +67,7 @@
     {{-- Kontrol zoom dan navigasi periode. --}}
     <div class="border-b border-gray-100 bg-gray-50/70">
         <div class="flex flex-col lg:flex-row">
-            <div class="w-full border-b border-gray-200 px-4 py-3 lg:w-[24rem] lg:shrink-0 lg:border-b-0 lg:border-r">
+            <div class="w-full border-b border-gray-200 px-4 py-3 lg:w-[26rem] lg:shrink-0 lg:border-b-0 lg:border-r">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-[10px] font-bold uppercase tracking-wide text-gray-400">Zoom</span>
                     <span class="text-[10px] text-gray-400">{{ $period['day_count'] }} hari</span>
@@ -120,7 +120,7 @@
         <div class="min-w-max">
             {{-- Header kalender. Satu grid dan satu lebar kolom untuk header dan seluruh bar. --}}
             <div class="sticky top-0 z-30 flex border-b border-gray-200 bg-white">
-                <div class="sticky left-0 z-40 flex w-[24rem] shrink-0 flex-col justify-center gap-1 border-r border-gray-200 bg-white px-4 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
+                <div class="sticky left-0 z-40 flex w-[26rem] shrink-0 flex-col justify-center gap-1 border-r border-gray-200 bg-white px-4 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
                     <div class="flex items-baseline justify-between gap-2">
                         <span class="text-[11px] font-bold uppercase tracking-wide text-gray-500">Pelaporan / Tahap</span>
                         <span class="text-[10px] text-gray-400">{{ count($rows) }} pelaporan · {{ $totalStages }} tahap</span>
@@ -167,7 +167,7 @@
                 <div x-data="{ open: true }" class="gantt-group">
                     {{-- Baris utama pelaporan. --}}
                     <div class="flex border-b border-gray-100 bg-white hover:bg-gray-50/60">
-                        <div class="sticky left-0 z-20 w-[24rem] shrink-0 border-r border-gray-200 bg-white px-3 py-2.5 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
+                        <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-white px-3 py-2.5 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
                             <div class="flex items-start gap-2">
                                 @if($row['stage_count'] > 0)
                                     <button type="button"
@@ -268,51 +268,45 @@
                         <div x-show="open">
                             @foreach($row['stages'] as $stage)
                                 <div class="flex border-b border-gray-100 bg-gray-50/40 hover:bg-gray-50">
-                                    <div class="sticky left-0 z-20 w-[24rem] shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
+                                    <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-gray-50 px-3 py-2 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
                                         <div class="flex items-center gap-2 pl-7">
                                             <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-[9px] font-bold text-gray-500">
                                                 {{ $stage['sequence'] }}
                                             </span>
 
-                                            <div class="min-w-0 flex-1">
-                                                <div class="flex items-center gap-1.5">
-                                                    <span class="truncate text-[11px] font-semibold leading-snug text-gray-700" title="{{ $stage['stage_name'] }}">
-                                                        {{ $stage['stage_name'] }}
-                                                    </span>
-                                                    @if($stage['is_go_live'])
-                                                        <span class="inline-flex shrink-0 items-center rounded-full bg-sp-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-sp-primary">
-                                                            Go Live
-                                                        </span>
-                                                    @endif
-                                                    @if($stage['is_overdue'])
-                                                        <i class="bi bi-exclamation-triangle-fill shrink-0 text-[10px] text-red-500" title="Melewati rencana"></i>
-                                                    @endif
-                                                </div>
+                                            <span class="min-w-0 flex-1 truncate text-[11px] font-semibold leading-snug text-gray-700" title="{{ $stage['stage_name'] }}">
+                                                {{ $stage['stage_name'] }}
+                                            </span>
 
-                                                <div class="mt-1 flex items-center gap-1.5">
-                                                    <span class="inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold {{ $stageBadge[$stage['status']] ?? 'bg-gray-100 text-gray-600 border-gray-200' }}">
-                                                        {{ $stage['status_label'] }}
+                                            {{-- Nama tahap "Go Live" tidak perlu pill tambahan. --}}
+                                            @if($stage['is_go_live'] && strcasecmp(trim($stage['stage_name']), 'Go Live') !== 0)
+                                                <span class="inline-flex shrink-0 items-center rounded-full bg-sp-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-sp-primary">
+                                                    Go Live
+                                                </span>
+                                            @endif
+                                            @if($stage['is_overdue'])
+                                                <i class="bi bi-exclamation-triangle-fill shrink-0 text-[10px] text-red-500" title="Melewati rencana"></i>
+                                            @endif
+
+                                            <span class="ml-auto flex shrink-0 items-center gap-1.5">
+                                                <span class="inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold {{ $stageBadge[$stage['status']] ?? 'bg-gray-100 text-gray-600 border-gray-200' }}">
+                                                    {{ $stage['status_label'] }}
+                                                </span>
+                                                {{-- Tanggal tidak diulang di panel kiri; cukup status dan penanda belum dijadwalkan. --}}
+                                                @if(! $stage['schedule']['has_schedule'])
+                                                    <span class="shrink-0 whitespace-nowrap text-[10px] italic text-gray-400">
+                                                        Belum dijadwalkan
                                                     </span>
-                                                    <span class="truncate text-[10px] {{ $stage['schedule']['has_schedule'] ? 'text-gray-500' : 'text-gray-400 italic' }}">
-                                                        @if($stage['schedule']['has_schedule'])
-                                                            {{ $stage['planned_label'] }}
-                                                        @else
-                                                            Belum dijadwalkan
-                                                        @endif
-                                                    </span>
-                                                    @if($stage['schedule']['incomplete_range'] || $stage['schedule']['invalid_range'])
-                                                        <i class="bi bi-exclamation-circle shrink-0 text-[10px] text-amber-600"
-                                                           title="{{ $stage['schedule']['invalid_range'] ? 'Tanggal selesai sebelum tanggal mulai' : 'Rentang tanggal belum lengkap' }}"></i>
-                                                    @endif
-                                                </div>
-                                            </div>
+                                                @endif
+                                                @if($stage['schedule']['incomplete_range'] || $stage['schedule']['invalid_range'])
+                                                    <i class="bi bi-exclamation-circle shrink-0 text-[10px] text-amber-600"
+                                                       title="{{ $stage['schedule']['invalid_range'] ? 'Tanggal selesai sebelum tanggal mulai' : 'Rentang tanggal belum lengkap' }}"></i>
+                                                @endif
+                                            </span>
                                         </div>
                                     </div>
 
-                                    <div class="relative min-h-14 shrink-0 self-stretch" style="{{ $gridStyle }}">
-                                        {{-- Garis pemandu lane (bukan bar data) agar baris mudah diikuti. --}}
-                                        <div class="pointer-events-none absolute inset-x-0 top-1/2 z-0 border-t border-dashed border-gray-200/80"></div>
-
+                                    <div class="relative min-h-10 shrink-0 self-stretch" style="{{ $gridStyle }}">
                                         @if($todayLeft !== null)
                                             <div class="pointer-events-none absolute inset-y-0 z-0 w-px bg-amber-400/80"
                                                  style="left: {{ $todayLeft }}px;"></div>
@@ -430,7 +424,7 @@
                 </div>
             @empty
                 <div class="flex border-b border-gray-100">
-                    <div class="sticky left-0 z-20 w-[24rem] shrink-0 border-r border-gray-200 bg-white px-4 py-10 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
+                    <div class="sticky left-0 z-20 w-[26rem] shrink-0 border-r border-gray-200 bg-white px-4 py-10 shadow-[4px_0_8px_-6px_rgba(15,23,42,0.25)]">
                         <div class="text-sm font-semibold text-gray-600">Belum ada pelaporan.</div>
                         <div class="mt-1 text-xs text-gray-400">Pelaporan yang sesuai filter akan tampil di sini.</div>
                     </div>
