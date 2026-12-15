@@ -151,6 +151,8 @@ class DashboardGanttTest extends TestCase
             // Baris pelaporan hanya memuat keluhan, pembuat, dan unit.
             ->assertSee($user->name)
             ->assertSee('Instalasi Farmasi')
+            // Pembuat dan unit diletakkan rata kanan pada baris pelaporan.
+            ->assertSee('justify-end', false)
             // Informasi status/progress/target tidak lagi diulang di panel kiri.
             ->assertDontSee('Target Go Live:')
             ->assertDontSee('belum ditentukan')
@@ -558,7 +560,8 @@ class DashboardGanttTest extends TestCase
             ->get(route('dashboard', ['year' => 2026, 'gantt_zoom' => 'month', 'gantt_date' => '2026-07-15']))
             ->assertOk()
             ->assertSee('Jadwal belum ditentukan')
-            ->assertSee('Belum dijadwalkan')
+            // Teks "Belum dijadwalkan" di panel kiri sudah dihapus.
+            ->assertDontSee('Belum dijadwalkan')
             // Garis pemandu putus-putus di sel timeline sudah dihapus.
             ->assertDontSee('border-t border-dashed');
     }
@@ -608,11 +611,19 @@ class DashboardGanttTest extends TestCase
         $this->assertStringNotContainsString('14/07/2026', $leftText);
         $this->assertStringNotContainsString('18/07/2026', $leftText);
 
-        // Nomor, nama tahap, dan status tetap ada; tahap tanpa tanggal ditandai.
+        // Nama tahap dan status tetap ada; penanda "Belum dijadwalkan" sudah dihapus.
         $this->assertStringContainsString('Analisa', $leftText);
         $this->assertStringContainsString('Uji Coba', $leftText);
         $this->assertStringContainsString('Go Live', $leftText);
-        $this->assertStringContainsString('Belum dijadwalkan', $leftText);
+        $this->assertStringNotContainsString('Belum dijadwalkan', $leftText);
+
+        // Nomor urut tahap tidak lagi ditampilkan; diganti ikon status.
+        $this->assertStringNotContainsString('>1<', $leftText);
+        $this->assertStringNotContainsString('>2<', $leftText);
+        $this->assertStringNotContainsString('>3<', $leftText);
+        $this->assertStringContainsString('bi-check-circle-fill', $leftText);
+        $this->assertStringContainsString('bi-arrow-repeat', $leftText);
+        $this->assertStringContainsString('bi-clock', $leftText);
     }
 
     public function test_panel_kiri_tanpa_legenda_dan_ringkasan_jumlah(): void

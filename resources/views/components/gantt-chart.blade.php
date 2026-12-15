@@ -46,6 +46,14 @@
         'pending' => 'bg-gray-400 border-gray-500',
     ];
 
+    // Ikon status pengganti nomor urut tahap di panel kiri.
+    $stageIcon = [
+        'done' => ['bi-check-circle-fill', 'text-emerald-500'],
+        'in_progress' => ['bi-arrow-repeat', 'text-blue-500'],
+        'blocked' => ['bi-exclamation-octagon-fill', 'text-red-500'],
+        'pending' => ['bi-clock', 'text-gray-400'],
+    ];
+
     // Sorotan sel penuh untuk milestone (tahap bertanggal tunggal).
     $stageCell = [
         'done' => 'border-emerald-500 bg-emerald-500/30',
@@ -214,18 +222,18 @@
                                         @endif
                                     </div>
 
-                                    {{-- Pembuat dan unit dibedakan bentuknya agar tidak monoton. --}}
-                                    <div class="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[10px] leading-snug">
-                                        <span class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-gray-50 py-0.5 pl-0.5 pr-2 text-gray-600 ring-1 ring-gray-200/70">
+                                    {{-- Pembuat dan unit ditempatkan di sisi kanan baris. --}}
+                                    <div class="mt-1.5 flex min-w-0 items-center justify-end gap-x-2 text-[10px] leading-snug">
+                                        <span class="inline-flex min-w-0 items-center gap-1 text-gray-400">
+                                            <i class="bi bi-building text-[9px]"></i>
+                                            <span class="truncate">{{ $row['unit'] }}</span>
+                                        </span>
+
+                                        <span class="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full bg-gray-50 py-0.5 pl-0.5 pr-2 text-gray-600 ring-1 ring-gray-200/70">
                                             <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sp-primary/10 text-[8px] font-bold uppercase leading-none text-sp-primary">
                                                 {{ mb_substr(trim($row['creator']) !== '' ? $row['creator'] : '—', 0, 1) }}
                                             </span>
                                             <span class="truncate font-medium">{{ $row['creator'] }}</span>
-                                        </span>
-
-                                        <span class="inline-flex min-w-0 items-center gap-1 text-gray-400">
-                                            <i class="bi bi-building text-[9px]"></i>
-                                            <span class="truncate">{{ $row['unit'] }}</span>
                                         </span>
                                     </div>
                                 </div>
@@ -303,8 +311,9 @@
                                              title="Klik untuk melihat tanggal tahap di timeline"
                                          @endif>
                                         <div class="flex items-center gap-2 pl-7">
-                                            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-[9px] font-bold text-gray-500">
-                                                {{ $stage['sequence'] }}
+                                            {{-- Ikon status menggantikan nomor urut tahap. --}}
+                                            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center">
+                                                <i class="bi {{ $stageIcon[$stage['status']][0] ?? 'bi-clock' }} text-[13px] {{ $stageIcon[$stage['status']][1] ?? 'text-gray-400' }}"></i>
                                             </span>
 
                                             <span class="min-w-0 flex-1 truncate text-[11px] font-semibold leading-snug text-gray-700" title="{{ $stage['stage_name'] }}">
@@ -325,12 +334,7 @@
                                                 <span class="inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold {{ $stageBadge[$stage['status']] ?? 'bg-gray-100 text-gray-600 border-gray-200' }}">
                                                     {{ $stage['status_label'] }}
                                                 </span>
-                                                {{-- Tanggal tidak diulang di panel kiri; cukup status dan penanda belum dijadwalkan. --}}
-                                                @if(! $stage['schedule']['has_schedule'])
-                                                    <span class="shrink-0 whitespace-nowrap text-[10px] italic text-gray-400">
-                                                        Belum dijadwalkan
-                                                    </span>
-                                                @endif
+                                                {{-- Tanggal dan label "Belum dijadwalkan" tidak ditampilkan di panel kiri. --}}
                                                 @if($stage['schedule']['incomplete_range'] || $stage['schedule']['invalid_range'])
                                                     <i class="bi bi-exclamation-circle shrink-0 text-[10px] text-amber-600"
                                                        title="{{ $stage['schedule']['invalid_range'] ? 'Tanggal selesai sebelum tanggal mulai' : 'Rentang tanggal belum lengkap' }}"></i>
