@@ -87,7 +87,7 @@
             </div>
         @endif
 
-        @if(!empty($allowedActions))
+        @if(auth()->user()->canDecideApprovals())
             <div class="mt-4">
                 <x-approvals.action-modal :approval="$approval" :allowed-actions="$allowedActions" />
             </div>

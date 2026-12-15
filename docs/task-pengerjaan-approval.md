@@ -183,5 +183,6 @@ Catatan: `resources/views/approvals/create.blade.php` dan `resources/views/appro
 - Approval dibuat otomatis; tidak ada route `approvals.create`/`approvals.store`/`approvals.destroy`.
 - Edit timeline diizinkan hanya untuk pemegang `manage_approval_timelines` (khusus admin); pemilik keluhan hanya melihat detail dan mengedit pelaporannya.
 - Aksi keputusan (Implementasi, Tolak, Selesai/Go Live) hanya untuk pemegang `decide_approvals` (khusus admin). Route `approvals.submit`, `approvals.review`, `approvals.approve`, dan `approvals.revision` sudah dihapus.
+- Modal **Aksi Tersedia** kini berupa form ubah status bebas (`POST /approvals/{approval}/status`) berisi seluruh status; admin dapat mengubah ke status apa pun termasuk membuka kembali Go Live/Ditolak.
 - Aksi keputusan berada dalam modal `components/approvals/action-modal.blade.php`.
 - Verifikasi browser visual (desktop/mobile) masih disarankan sebelum rilis produksi.

@@ -665,6 +665,9 @@ class ApprovalFromComplaintTest extends TestCase
             ->assertDontSee('Aksi Tersedia');
 
         $this->actingAs($owner)
+            ->post(route('approvals.status', $approval), ['status' => Approval::STATUS_IMPLEMENTATION])
+            ->assertForbidden();
+        $this->actingAs($owner)
             ->post(route('approvals.implementation', $approval))
             ->assertForbidden();
         $this->actingAs($owner)
@@ -674,29 +677,86 @@ class ApprovalFromComplaintTest extends TestCase
             ->post(route('approvals.go-live', $approval))
             ->assertForbidden();
 
-        // Admin melihat Implementasi + Tolak pada status submitted.
+        // Admin melihat form ubah status berisi semua status.
         $this->actingAs($admin)->get(route('approvals.show', $approval))
             ->assertOk()
             ->assertSee('Aksi Tersedia')
-            ->assertSee('Masuk Implementasi')
-            ->assertSee('Tolak');
+            ->assertSee('Ubah Status')
+            ->assertSee('Simpan Status');
+
+        foreach (Approval::STATUS_LABELS as $label) {
+            $this->actingAs($admin)->get(route('approvals.show', $approval))->assertSee($label);
+        }
+    }
+
+    public function test_admin_dapat_mengubah_approval_ke_semua_status(): void
+    {
+        $owner = $this->userWith(['manage_complaint_reports', 'manage_approvals']);
+        $admin = $this->userWith(['manage_complaint_reports', 'decide_approvals']);
+        $category = $this->category();
+
+        $this->actingAs($owner)->post(route('complaint-reports.store'), [
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Aplikasi kasir error.',
+        ]);
+
+        $approval = Approval::firstOrFail();
+        $service = app(ApprovalService::class);
+
+        // Bebas berpindah status, termasuk membuka kembali status final.
+        foreach ([
+            Approval::STATUS_DRAFT,
+            Approval::STATUS_REVIEW,
+            Approval::STATUS_REVISION,
+            Approval::STATUS_APPROVED,
+            Approval::STATUS_IMPLEMENTATION,
+            Approval::STATUS_GO_LIVE,
+            Approval::STATUS_REJECTED,
+            Approval::STATUS_SUBMITTED,
+        ] as $status) {
+            $this->actingAs($admin)
+                ->post(route('approvals.status', $approval), ['status' => $status, 'note' => 'Ubah ke '.$status])
+                ->assertRedirect(route('approvals.show', $approval));
+
+            $approval->refresh();
+            $this->assertSame($status, $approval->status);
+        }
+
+        // go_live_at diisi saat Go Live dan dikosongkan saat keluar dari Go Live.
+        $service->setStatus($approval, Approval::STATUS_GO_LIVE, $admin);
+        $this->assertNotNull($approval->refresh()->go_live_at);
+
+        $service->setStatus($approval, Approval::STATUS_IMPLEMENTATION, $admin);
+        $this->assertNull($approval->refresh()->go_live_at);
+
+        // Perubahan status tercatat di riwayat aksi.
+        $this->assertDatabaseHas('approval_histories', [
+            'approval_id' => $approval->id,
+            'action' => 'status',
+            'to_status' => Approval::STATUS_IMPLEMENTATION,
+        ]);
+    }
+
+    public function test_ubah_status_menolak_status_tidak_valid(): void
+    {
+        $owner = $this->userWith(['manage_complaint_reports', 'manage_approvals']);
+        $admin = $this->userWith(['manage_complaint_reports', 'decide_approvals']);
+        $category = $this->category();
+
+        $this->actingAs($owner)->post(route('complaint-reports.store'), [
+            'unit_id' => 23,
+            'category_id' => $category->id,
+            'keluhan' => 'Aplikasi kasir error.',
+        ]);
+
+        $approval = Approval::firstOrFail();
 
         $this->actingAs($admin)
-            ->post(route('approvals.implementation', $approval))
-            ->assertRedirect(route('approvals.show', $approval));
+            ->post(route('approvals.status', $approval), ['status' => 'tidak-ada'])
+            ->assertSessionHasErrors('status');
 
-        // Pada status implementasi, aksi berubah menjadi Selesai / Go Live.
-        $this->actingAs($admin)->get(route('approvals.show', $approval))
-            ->assertOk()
-            ->assertSee('Selesai / Go Live')
-            ->assertDontSee(route('approvals.implementation', $approval))
-            ->assertDontSee('>Tolak<', false);
-
-        $this->actingAs($admin)
-            ->post(route('approvals.go-live', $approval))
-            ->assertRedirect(route('approvals.show', $approval));
-
-        $this->assertSame(Approval::STATUS_GO_LIVE, $approval->refresh()->status);
+        $this->assertSame(Approval::STATUS_SUBMITTED, $approval->refresh()->status);
     }
 
     public function test_tanpa_permission_approval_ditolak(): void

@@ -18,6 +18,7 @@ class ApprovalHistory extends Model
         'revision' => 'Diminta Revisi',
         'implementation' => 'Masuk Implementasi',
         'go_live' => 'Go Live',
+        'status' => 'Status Diubah',
         'update' => 'Diperbarui',
     ];
 

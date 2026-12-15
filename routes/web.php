@@ -105,6 +105,7 @@ Route::middleware('auth')->group(function () {
     // Aksi keputusan approval: Implementasi, Tolak, dan Selesai/Go Live.
     // Khusus admin (decide_approvals); pemilik keluhan tidak punya aksi status.
     Route::middleware('permission:decide_approvals')->group(function () {
+        Route::post('approvals/{approval}/status', [ApprovalController::class, 'updateStatus'])->name('approvals.status');
         Route::post('approvals/{approval}/implementation', [ApprovalController::class, 'implementation'])->name('approvals.implementation');
         Route::post('approvals/{approval}/reject', [ApprovalController::class, 'reject'])->name('approvals.reject');
         Route::post('approvals/{approval}/go-live', [ApprovalController::class, 'goLive'])->name('approvals.go-live');

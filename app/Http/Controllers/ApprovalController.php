@@ -118,6 +118,30 @@ class ApprovalController extends Controller
     }
 
     /**
+     * Ubah status approval secara bebas (CRUD status) dari modal Aksi Tersedia.
+     * Admin dapat memilih status apa pun, termasuk membuka kembali status final.
+     */
+    public function updateStatus(Request $request, Approval $approval)
+    {
+        $this->authorizeDecide();
+
+        $data = $request->validate([
+            'status' => ['required', Rule::in(Approval::STATUSES)],
+            'note' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'status.required' => 'Status wajib dipilih.',
+            'status.in' => 'Status tidak valid.',
+            'note.max' => 'Catatan maksimal 2000 karakter.',
+        ]);
+
+        $this->approvals->setStatus($approval, $data['status'], auth()->user(), $data['note'] ?? null);
+
+        return redirect()
+            ->route('approvals.show', $approval)
+            ->with('success', 'Status approval diperbarui menjadi '.$approval->refresh()->statusLabel().'.');
+    }
+
+    /**
      * Perbarui status satu tahap timeline dari halaman detail.
      *
      * Status tahap tidak lagi diubah dari form edit; input status dipindahkan

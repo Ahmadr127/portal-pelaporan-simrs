@@ -113,7 +113,8 @@ Aturan (dipusatkan di `ApprovalService`):
 - Approval dibuat otomatis berstatus `submitted` saat keluhan disimpan (`createForComplaint`, idempoten).
 - Approval dapat diperbarui (prioritas, target, timeline) selama **belum** `rejected`/`go_live`.
 - Transisi divalidasi lewat `allowedActions()`; aksi di luar daftar ditolak.
-- Aksi yang tersedia hanya **Implementasi**, **Tolak** (status belum final) dan **Selesai / Go Live** (status `implementation`). Aksi `submit`, `review`, `approve`, dan `revision` sudah dihapus.
+- Modal **Aksi Tersedia** berisi satu form **Ubah Status** (dropdown semua status + catatan opsional) lewat `POST /approvals/{approval}/status` (`ApprovalService::setStatus`). Admin dapat memindahkan approval ke status apa pun, termasuk membuka kembali status final (Go Live/Ditolak). Perubahan dicatat di `approval_histories` dengan aksi `status`.
+- Route aksi cepat `approvals.implementation`, `approvals.reject`, dan `approvals.go-live` tetap tersedia (dipakai test/backward-compat), tetapi tidak lagi ditampilkan sebagai tombol di modal.
 - Setiap transisi menulis `approval_histories` + audit log otomatis (trait `Auditable`).
 - Timeline disinkronkan (`syncTimelines`): update yang ada, tambah baru, hapus yang tidak dikirim.
 - `assertTimelineStructure` mewajibkan minimal 1 tahap dan tahap terakhir bernama Go Live.

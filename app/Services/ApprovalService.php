@@ -143,6 +143,49 @@ class ApprovalService
     }
 
     /**
+     * Ubah status approval secara bebas (CRUD status) oleh admin.
+     *
+     * Berbeda dengan transition(), method ini tidak dibatasi allowedActions():
+     * admin dapat memindahkan approval ke status apa pun, termasuk membuka
+     * kembali status final (Go Live / Ditolak).
+     */
+    public function setStatus(Approval $approval, string $status, User $actor, ?string $note = null): Approval
+    {
+        if (! in_array($status, Approval::STATUSES, true)) {
+            throw ValidationException::withMessages(['status' => 'Status tidak valid.']);
+        }
+
+        return DB::transaction(function () use ($approval, $status, $actor, $note) {
+            $from = $approval->status;
+
+            if ($from === $status) {
+                return $approval;
+            }
+
+            $attributes = ['status' => $status];
+
+            if ($status === Approval::STATUS_GO_LIVE) {
+                $attributes['go_live_at'] = now();
+            } elseif ($from === Approval::STATUS_GO_LIVE) {
+                $attributes['go_live_at'] = null;
+            }
+
+            $approval->update($attributes);
+
+            ApprovalHistory::create([
+                'approval_id' => $approval->id,
+                'action' => 'status',
+                'from_status' => $from,
+                'to_status' => $status,
+                'note' => $note,
+                'actor_id' => $actor->id,
+            ]);
+
+            return $approval->refresh();
+        });
+    }
+
+    /**
      * Sinkronkan timeline: update yang ada, buat yang baru, hapus yang tidak dikirim.
      *
      * @param  array<int, array<string, mixed>>  $rows
