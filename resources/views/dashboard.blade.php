@@ -4,8 +4,6 @@
 
 @section('content')
 <div class="space-y-5">
-  
-
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         @foreach($stats as $stat)
             <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-4">
