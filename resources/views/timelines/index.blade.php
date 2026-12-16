@@ -77,12 +77,12 @@
                     <td class="px-4 py-2.5 text-xs">{{ $timeline->creator->name ?? $timeline->creator->username ?? '—' }}</td>
                     <td class="px-4 py-2.5">
                         <div class="flex flex-wrap items-center gap-2">
-                            <a href="{{ route('timelines.show', $timeline) }}" class="text-sp-primary hover:underline text-xs font-semibold">Detail</a>
-                            <a href="{{ route('timelines.edit', $timeline) }}" class="text-sp-primary hover:underline text-xs font-semibold">Edit</a>
+                            <a href="{{ route('timelines.show', $timeline) }}" class="action-btn">Detail</a>
+                            <a href="{{ route('timelines.edit', $timeline) }}" class="action-btn">Edit</a>
                             <form action="{{ route('timelines.destroy', $timeline) }}" method="POST" onsubmit="return confirm('Hapus timeline ini beserta seluruh tahapannya?')">
                                 @csrf
                                 @method('DELETE')
-                                <button class="text-red-600 hover:underline text-xs font-semibold">Hapus</button>
+                                <button class="action-btn action-btn-danger">Hapus</button>
                             </form>
                         </div>
                     </td>

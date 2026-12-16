@@ -40,7 +40,7 @@
                     <td class="px-4 py-3 whitespace-nowrap text-sm">{{ $role->users_count }}</td>
                     <td class="px-4 py-3 whitespace-nowrap">
                         <div class="flex items-center gap-2">
-                            <a href="{{ route('roles.edit', $role) }}" class="text-sp-primary hover:underline text-xs font-semibold">Edit</a>
+                            <a href="{{ route('roles.edit', $role) }}" class="action-btn">Edit</a>
 
                             @if($role->users_count > 0)
                                 <span class="text-gray-400 text-xs" title="Tidak dapat dihapus karena masih digunakan pengguna">
@@ -50,7 +50,7 @@
                                 <form action="{{ route('roles.destroy', $role) }}" method="POST" onsubmit="return confirm('Hapus role ini?')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-red-600 hover:underline text-xs font-semibold">Hapus</button>
+                                    <button type="submit" class="action-btn action-btn-danger">Hapus</button>
                                 </form>
                             @endif
                         </div>

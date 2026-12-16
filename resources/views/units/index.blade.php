@@ -47,7 +47,7 @@
                     </td>
                     <td class="px-4 py-2.5 text-right">{{ $unit->user_count ?? 0 }}</td>
                     <td class="px-4 py-2.5 text-right whitespace-nowrap">
-                        <a href="{{ route('units.show', $unit->id) }}" class="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-sp-primary border border-sp-primary/30 rounded hover:bg-sp-primary/5">Detail</a>
+                        <a href="{{ route('units.show', $unit->id) }}" class="action-btn">Detail</a>
                     </td>
                 </tr>
             @endforeach

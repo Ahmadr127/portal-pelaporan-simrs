@@ -27,11 +27,11 @@
                     <td class="px-4 py-2.5 text-sm">{{ $category->timelines_count }}</td>
                     <td class="px-4 py-2.5">
                         <div class="flex items-center gap-2">
-                            <a href="{{ route('timeline-categories.edit', $category) }}" class="text-sp-primary hover:underline text-xs font-semibold">Edit</a>
+                            <a href="{{ route('timeline-categories.edit', $category) }}" class="action-btn">Edit</a>
                             <form action="{{ route('timeline-categories.destroy', $category) }}" method="POST" onsubmit="return confirm('Hapus kategori timeline ini?')">
                                 @csrf
                                 @method('DELETE')
-                                <button class="text-red-600 hover:underline text-xs font-semibold">Hapus</button>
+                                <button class="action-btn action-btn-danger">Hapus</button>
                             </form>
                         </div>
                     </td>

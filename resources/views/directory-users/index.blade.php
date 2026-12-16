@@ -59,13 +59,13 @@
                     <td class="px-4 py-2.5 text-xs">{{ $user->status_unit ?: '—' }}</td>
                     <td class="px-4 py-2.5">
                         <div class="flex items-center gap-2">
-                            <a href="{{ route('directory-users.show', $user->id) }}" class="text-sp-primary hover:underline text-xs font-semibold">Detail</a>
+                            <a href="{{ route('directory-users.show', $user->id) }}" class="action-btn">Detail</a>
                             @if(auth()->user()->hasPermission('manage_users'))
-                                <a href="{{ route('directory-users.edit', $user->id) }}" class="text-sp-primary hover:underline text-xs font-semibold">Edit</a>
+                                <a href="{{ route('directory-users.edit', $user->id) }}" class="action-btn">Edit</a>
                                 <form action="{{ route('directory-users.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Hapus pengguna ini dari db_user?')">
                                     @csrf
                                     @method('DELETE')
-                                    <button class="text-red-600 hover:underline text-xs font-semibold">Hapus</button>
+                                    <button class="action-btn action-btn-danger">Hapus</button>
                                 </form>
                             @endif
                         </div>

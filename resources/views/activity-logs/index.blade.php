@@ -95,7 +95,7 @@
                     <div class="truncate max-w-[120px]" title="{{ $log->user_agent }}">{{ Str::limit($log->user_agent ?? '', 30) }}</div>
                 </td>
                 <td class="px-4 py-3 whitespace-nowrap">
-                    <a href="{{ route('activity-logs.show', $log) }}" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-white border border-gray-300 hover:bg-gray-50">
+                    <a href="{{ route('activity-logs.show', $log) }}" class="action-btn">
                         <i class="bi bi-eye"></i> Detail
                     </a>
                 </td>

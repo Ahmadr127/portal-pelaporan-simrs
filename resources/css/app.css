@@ -122,6 +122,15 @@
         @apply text-sp-primary;
     }
 
+    /* Tombol kolom aksi tabel: pembungkus radius, background solid, teks putih */
+    .action-btn {
+        @apply inline-flex items-center justify-center gap-1 rounded-md bg-sp-primary px-2.5 py-1 text-center text-xs font-semibold whitespace-nowrap text-white transition-colors hover:bg-sp-primary-dark;
+    }
+
+    .action-btn-danger {
+        @apply bg-red-600 hover:bg-red-700;
+    }
+
     /* Scrollbar horizontal timeline: tetap bisa digeser, tampilan tipis dan netral */
     .timeline-scroll {
         scrollbar-width: thin;

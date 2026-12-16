@@ -49,9 +49,7 @@
                 </td>
                 <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{{ $user->created_at->format('d/m/Y H:i') }}</td>
                 <td class="px-4 py-3 whitespace-nowrap">
-                    <x-actions>
-                        <x-actions-item href="{{ route('users.edit', $user) }}" icon="bi-pencil" label="Atur Akses" />
-                    </x-actions>
+                    <a href="{{ route('users.edit', $user) }}" class="action-btn"><i class="bi bi-pencil"></i> Atur Akses</a>
                 </td>
             </tr>
             @endforeach

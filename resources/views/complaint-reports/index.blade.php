@@ -91,12 +91,12 @@
 
                     <td class="px-4 py-2.5">
                         <div class="flex flex-wrap items-center gap-2">
-                            <a href="{{ route('complaint-reports.show', $report) }}" class="text-sp-primary hover:underline text-xs font-semibold">Detail</a>
-                            <a href="{{ route('complaint-reports.edit', $report) }}" class="text-sp-primary hover:underline text-xs font-semibold">Edit</a>
+                            <a href="{{ route('complaint-reports.show', $report) }}" class="action-btn">Detail</a>
+                            <a href="{{ route('complaint-reports.edit', $report) }}" class="action-btn">Edit</a>
                             <form action="{{ route('complaint-reports.destroy', $report) }}" method="POST" onsubmit="return confirm('Hapus pelaporan ini?')">
                                 @csrf
                                 @method('DELETE')
-                                <button class="text-red-600 hover:underline text-xs font-semibold">Hapus</button>
+                                <button class="action-btn action-btn-danger">Hapus</button>
                             </form>
                         </div>
                     </td>

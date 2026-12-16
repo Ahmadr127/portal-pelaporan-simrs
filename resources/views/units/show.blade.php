@@ -82,7 +82,7 @@
                     <td class="px-4 py-2.5 text-xs font-mono">{{ $member->username ?? '—' }}</td>
                     <td class="px-4 py-2.5 text-xs">{{ $member->email ?? '—' }}</td>
                     <td class="px-4 py-2.5 text-right whitespace-nowrap">
-                        <a href="{{ route('directory-users.show', $member->id) }}" class="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-sp-primary border border-sp-primary/30 rounded hover:bg-sp-primary/5">Detail</a>
+                        <a href="{{ route('directory-users.show', $member->id) }}" class="action-btn">Detail</a>
                     </td>
                 </tr>
             @endforeach
