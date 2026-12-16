@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class ApprovalTimeline extends Model
+class TimelineStage extends Model
 {
     use Auditable, HasFactory;
 
@@ -48,7 +48,7 @@ class ApprovalTimeline extends Model
     ];
 
     protected $fillable = [
-        'approval_id',
+        'timeline_id',
         'stage_name',
         'sequence',
         'planned_date',
@@ -63,7 +63,7 @@ class ApprovalTimeline extends Model
     protected function casts(): array
     {
         return [
-            'approval_id' => 'integer',
+            'timeline_id' => 'integer',
             'sequence' => 'integer',
             'planned_date' => 'date',
             'planned_start_date' => 'date',
@@ -72,9 +72,9 @@ class ApprovalTimeline extends Model
         ];
     }
 
-    public function approval(): BelongsTo
+    public function timeline(): BelongsTo
     {
-        return $this->belongsTo(Approval::class);
+        return $this->belongsTo(Timeline::class, 'timeline_id');
     }
 
     public function statusLabel(): string
@@ -85,12 +85,6 @@ class ApprovalTimeline extends Model
     public function noteTypeLabel(): string
     {
         return self::NOTE_TYPE_LABELS[$this->note_type] ?? ucfirst((string) $this->note_type);
-    }
-
-    public function isGoLive(): bool
-    {
-        return str_contains(mb_strtolower((string) $this->stage_name), 'go live')
-            || str_contains(mb_strtolower((string) $this->stage_name), 'golive');
     }
 
     /**

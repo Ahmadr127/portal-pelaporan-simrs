@@ -6,7 +6,7 @@
 <div class="space-y-4">
     <x-card padding="false">
         <x-slot name="title">Pelaporan Keluhan</x-slot>
-        <x-slot name="subtitle">Daftar pelaporan keluhan yang Anda buat, lengkap dengan status persetujuan dan progres tindak lanjut.</x-slot>
+        <x-slot name="subtitle">Daftar pelaporan keluhan yang Anda buat beserta status penanganannya.</x-slot>
         <x-slot name="actions">
             <a href="{{ route('complaint-reports.create') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark transition-colors">
                 <i class="bi bi-plus-lg"></i> Buat Pelaporan
@@ -63,14 +63,8 @@
             </div>
         </form>
 
-        <x-table :columns="['Waktu', 'Unit', 'Kategori', 'Keluhan', 'Status Approval', 'Tahap & Progres', 'Target Go Live', 'Aksi']" :pagination="$reports" class="border-0 rounded-none shadow-none" empty="Belum ada pelaporan.">
+        <x-table :columns="['Waktu', 'Unit', 'Kategori', 'Keluhan', 'Status', 'Catatan', 'Aksi']" :pagination="$reports" class="border-0 rounded-none shadow-none" empty="Belum ada pelaporan.">
             @foreach($reports as $report)
-                @php
-                    $ap = $report->approval;
-                    $canManageApproval = $ap
-                        && $ap->isEditable()
-                        && auth()->user()->canManageApprovalTimelines();
-                @endphp
                 <tr class="hover:bg-gray-50 align-top">
                     <td class="px-4 py-2.5 text-xs whitespace-nowrap">{{ $report->created_at?->format('d/m/Y H:i') }}</td>
                     <td class="px-4 py-2.5 text-sm">{{ $report->unit_name ?: '—' }}</td>
@@ -93,18 +87,11 @@
                         @if($itemCount > 1)<div class="text-[11px] text-gray-400 mt-0.5">{{ $itemCount }} keluhan</div>@endif
                     </td>
 
-                    @include('complaint-reports.partials.approval-meta', ['report' => $report])
+                    @include('complaint-reports.partials.status-meta', ['report' => $report])
 
                     <td class="px-4 py-2.5">
                         <div class="flex flex-wrap items-center gap-2">
-                            @if($ap)
-                                <a href="{{ route('approvals.show', $ap) }}" class="text-sp-primary hover:underline text-xs font-semibold">Detail</a>
-                            @else
-                                <a href="{{ route('complaint-reports.show', $report) }}" class="text-sp-primary hover:underline text-xs font-semibold">Detail</a>
-                            @endif
-                            @if($canManageApproval)
-                                <a href="{{ route('approvals.edit', $ap) }}" class="text-sp-primary hover:underline text-xs font-semibold">Persetujuan</a>
-                            @endif
+                            <a href="{{ route('complaint-reports.show', $report) }}" class="text-sp-primary hover:underline text-xs font-semibold">Detail</a>
                             <a href="{{ route('complaint-reports.edit', $report) }}" class="text-sp-primary hover:underline text-xs font-semibold">Edit</a>
                             <form action="{{ route('complaint-reports.destroy', $report) }}" method="POST" onsubmit="return confirm('Hapus pelaporan ini?')">
                                 @csrf

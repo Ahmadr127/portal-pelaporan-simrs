@@ -5,8 +5,7 @@ namespace App\Http\Controllers;
 use App\Exports\ComplaintReportExport;
 use App\Models\ComplaintCategory;
 use App\Models\ComplaintReport;
-use App\Models\ComplaintReportAttachment;
-use App\Services\ApprovalService;
+use App\Models\ComplaintReportStatusHistory;
 use App\Services\Integration\DbUserService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -21,12 +20,11 @@ class ComplaintReportController extends Controller
 {
     public function __construct(
         private readonly DbUserService $dbUsers,
-        private readonly ApprovalService $approvalService,
     ) {}
 
     public function index(Request $request)
     {
-        $query = ComplaintReport::with(['creator.role', 'category', 'items.category', 'approval'])
+        $query = ComplaintReport::with(['creator.role', 'category', 'items.category', 'latestStatusHistory'])
             ->where('created_by', auth()->id())
             ->latest();
 
@@ -37,7 +35,7 @@ class ComplaintReportController extends Controller
 
     public function report(Request $request)
     {
-        $query = ComplaintReport::with(['creator.role', 'category', 'items.category', 'approval'])->latest();
+        $query = ComplaintReport::with(['creator.role', 'category', 'items.category', 'latestStatusHistory'])->latest();
 
         $this->applyFilters($query, $request);
 
@@ -140,17 +138,18 @@ class ComplaintReportController extends Controller
     {
         if ($request->filled('search')) {
             $s = trim((string) $request->search);
-            $query->where(function ($q) use ($s) {
-                $q->where('keluhan', 'ilike', "%{$s}%")
-                    ->orWhere('kategori_keluhan', 'ilike', "%{$s}%")
-                    ->orWhere('unit_name', 'ilike', "%{$s}%")
-                    ->orWhereHas('items', function ($iq) use ($s) {
-                        $iq->where('keluhan', 'ilike', "%{$s}%")
-                            ->orWhere('kategori_keluhan', 'ilike', "%{$s}%");
+            $like = "%{$s}%";
+            $query->where(function ($q) use ($like) {
+                $q->whereLike('keluhan', $like)
+                    ->orWhereLike('kategori_keluhan', $like)
+                    ->orWhereLike('unit_name', $like)
+                    ->orWhereHas('items', function ($iq) use ($like) {
+                        $iq->whereLike('keluhan', $like)
+                            ->orWhereLike('kategori_keluhan', $like);
                     })
-                    ->orWhereHas('creator', function ($cq) use ($s) {
-                        $cq->where('name', 'ilike', "%{$s}%")
-                            ->orWhere('username', 'ilike', "%{$s}%");
+                    ->orWhereHas('creator', function ($cq) use ($like) {
+                        $cq->whereLike('name', $like)
+                            ->orWhereLike('username', $like);
                     });
             });
         }
@@ -248,6 +247,8 @@ class ComplaintReportController extends Controller
                 'unit_id' => $data['unit_id'] ?: null,
                 'unit_name' => $unitName,
                 'created_by' => auth()->id(),
+                'status' => ComplaintReport::STATUS_SUBMITTED,
+                'harapan_solusi' => filled($data['harapan_solusi'] ?? null) ? $data['harapan_solusi'] : null,
             ]);
 
             // Satu keluhan = satu item (menjaga kompatibilitas export & tampilan lama).
@@ -259,48 +260,36 @@ class ComplaintReportController extends Controller
 
             $this->storeAttachments($report, $request);
 
-            // Setiap keluhan otomatis masuk antrean approval (idempoten).
-            $this->approvalService->createForComplaint($report);
+            ComplaintReportStatusHistory::create([
+                'complaint_report_id' => $report->id,
+                'action' => 'submit',
+                'from_status' => null,
+                'to_status' => ComplaintReport::STATUS_SUBMITTED,
+                'note' => null,
+                'actor_id' => auth()->id(),
+            ]);
 
             return $report;
         });
 
-        return redirect()->route('complaint-reports.index')->with('success', 'Pelaporan berhasil dikirim dan masuk antrean approval.');
+        return redirect()
+            ->route('complaint-reports.index')
+            ->with('success', 'Pelaporan berhasil dikirim dengan status '.ComplaintReport::STATUS_LABELS[ComplaintReport::STATUS_SUBMITTED].'.');
     }
 
     public function show(ComplaintReport $complaintReport)
     {
+        $this->authorizeView($complaintReport);
+
         $complaintReport->load([
             'creator.role',
             'category',
             'items.category',
             'attachments',
-            'approval.requester',
-            'approval.timelines',
+            'statusHistories.actor',
         ]);
 
-        // Detail pelaporan dan detail persetujuan digabung menjadi satu halaman.
-        if ($this->canOpenApprovalDetail($complaintReport)) {
-            return redirect()->route('approvals.show', $complaintReport->approval);
-        }
-
         return view('complaint-reports.show', compact('complaintReport'));
-    }
-
-    /**
-     * Apakah pengguna boleh membuka detail persetujuan untuk pelaporan ini.
-     */
-    private function canOpenApprovalDetail(ComplaintReport $report): bool
-    {
-        if (! $report->approval) {
-            return false;
-        }
-
-        $user = auth()->user();
-
-        return (int) $report->created_by === (int) $user->id
-            || $user->canViewAllApprovals()
-            || $user->hasPermission('view_all_complaint_reports');
     }
 
     public function edit(ComplaintReport $complaintReport)
@@ -327,6 +316,7 @@ class ComplaintReportController extends Controller
                 'kategori_keluhan' => $category?->name,
                 'unit_id' => $data['unit_id'] ?: null,
                 'unit_name' => $unitName,
+                'harapan_solusi' => filled($data['harapan_solusi'] ?? null) ? $data['harapan_solusi'] : null,
             ]);
 
             $complaintReport->items()->get()->each->delete();
@@ -338,10 +328,6 @@ class ComplaintReportController extends Controller
 
             $this->storeAttachments($complaintReport, $request);
             $this->deleteMarkedAttachments($complaintReport, $request);
-
-            // Judul/unit approval mengikuti keluhan terbaru (approval lama tanpa
-            // approval pun akan dibuatkan di sini agar konsisten).
-            $this->approvalService->createForComplaint($complaintReport->refresh());
         });
 
         return redirect()->route('complaint-reports.index')->with('success', 'Pelaporan berhasil diperbarui.');
@@ -357,12 +343,68 @@ class ComplaintReportController extends Controller
         return redirect()->route('complaint-reports.index')->with('success', 'Pelaporan berhasil dihapus.');
     }
 
+    /**
+     * Ubah status pelaporan oleh admin pemegang permission decide_complaint_reports.
+     * Status tujuan: in_progress, rejected, atau selesai. Catatan opsional.
+     */
+    public function updateStatus(Request $request, ComplaintReport $complaintReport)
+    {
+        abort_unless(auth()->user()->canDecideComplaintReports(), 403);
+
+        $data = $request->validate([
+            'status' => ['required', Rule::in(ComplaintReport::DECISION_STATUSES)],
+            'note' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'status.required' => 'Status wajib dipilih.',
+            'status.in' => 'Status tidak valid.',
+            'note.max' => 'Catatan maksimal 2000 karakter.',
+        ]);
+
+        $note = filled($data['note'] ?? null) ? trim((string) $data['note']) : null;
+
+        DB::transaction(function () use ($complaintReport, $data, $note) {
+            $from = $complaintReport->status;
+            $to = $data['status'];
+
+            if ($from === $to) {
+                return;
+            }
+
+            $complaintReport->update(['status' => $to]);
+
+            ComplaintReportStatusHistory::create([
+                'complaint_report_id' => $complaintReport->id,
+                'action' => 'status',
+                'from_status' => $from,
+                'to_status' => $to,
+                'note' => $note,
+                'actor_id' => auth()->id(),
+            ]);
+        });
+
+        return redirect()
+            ->route('complaint-reports.show', $complaintReport)
+            ->with('success', 'Status pelaporan diperbarui menjadi '.$complaintReport->refresh()->statusLabel().'.');
+    }
+
+    private function authorizeView(ComplaintReport $complaintReport): void
+    {
+        $user = auth()->user();
+
+        if ($user->hasPermission('view_all_complaint_reports') || $user->canDecideComplaintReports()) {
+            return;
+        }
+
+        abort_unless((int) $complaintReport->created_by === (int) $user->id, 403);
+    }
+
     private function validated(Request $request): array
     {
         return $request->validate([
             'unit_id' => ['required', 'integer'],
             'category_id' => ['required', 'integer', Rule::exists('complaint_categories', 'id')->where('is_active', true)],
             'keluhan' => ['required', 'string', 'max:5000'],
+            'harapan_solusi' => ['nullable', 'string', 'max:5000'],
             'attachments' => ['nullable', 'array'],
             'attachments.*' => ['file', 'max:5120', 'mimes:jpg,jpeg,png,pdf'],
             'remove_attachments' => ['nullable', 'array'],
@@ -372,6 +414,7 @@ class ComplaintReportController extends Controller
             'category_id.required' => 'Kategori keluhan wajib dipilih.',
             'category_id.exists' => 'Kategori keluhan tidak valid/aktif.',
             'keluhan.required' => 'Keluhan wajib diisi.',
+            'harapan_solusi.max' => 'Harapan/Solusi maksimal 5000 karakter.',
             'attachments.*.max' => 'Ukuran lampiran maksimal 5MB.',
             'attachments.*.mimes' => 'Format lampiran harus jpg, jpeg, png, atau pdf.',
         ]);

@@ -10,7 +10,8 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\DirectoryUserController;
 use App\Http\Controllers\ComplaintCategoryController;
 use App\Http\Controllers\ComplaintReportController;
-use App\Http\Controllers\ApprovalController;
+use App\Http\Controllers\TimelineController;
+use App\Http\Controllers\TimelineCategoryController;
 
 /*
 |--------------------------------------------------------------------------
@@ -81,34 +82,36 @@ Route::middleware('auth')->group(function () {
         Route::resource('complaint-categories', ComplaintCategoryController::class)->except(['show']);
     });
 
-    // Pelaporan keluhan
+    // Pelaporan keluhan (CRUD milik sendiri; tanpa timeline).
     Route::middleware('permission:manage_complaint_reports')->group(function () {
-        Route::resource('complaint-reports', ComplaintReportController::class);
+        Route::resource('complaint-reports', ComplaintReportController::class)->except(['show']);
     });
 
-    // Approval (keputusan atas keluhan + timeline tindak lanjut).
-    // Daftar approval melekat pada pelaporan keluhan; tidak ada menu terpisah.
-
-    // Kelola timeline/prioritas/target: khusus admin (manage_approval_timelines).
-    Route::middleware('permission:manage_approval_timelines')->group(function () {
-        Route::get('approvals/{approval}/edit', [ApprovalController::class, 'edit'])->name('approvals.edit');
-        Route::put('approvals/{approval}', [ApprovalController::class, 'update'])->name('approvals.update');
-        Route::post('approvals/{approval}/timelines/{timeline}/status', [ApprovalController::class, 'updateTimelineStatus'])->name('approvals.timelines.status');
+    // Detail pelaporan: pemilik pelaporan, pembaca seluruh pelaporan, atau admin pemutus status.
+    Route::middleware('permission:manage_complaint_reports|view_all_complaint_reports|decide_complaint_reports')->group(function () {
+        Route::get('complaint-reports/{complaintReport}', [ComplaintReportController::class, 'show'])
+            ->name('complaint-reports.show')
+            ->whereNumber('complaintReport');
     });
 
-    // Detail persetujuan (halaman detail gabungan): pemilik pelaporan, pemegang
-    // permission approval, atau pembaca seluruh pelaporan.
-    Route::middleware('permission:manage_complaint_reports|manage_approvals|view_all_approvals|review_approvals|approve_approvals|decide_approvals|manage_approval_timelines|view_all_complaint_reports')->group(function () {
-        Route::get('approvals/{approval}', [ApprovalController::class, 'show'])->name('approvals.show');
+    // Ubah status pelaporan (In Progress / Reject / Selesai) + catatan opsional: khusus admin.
+    Route::middleware('permission:decide_complaint_reports')->group(function () {
+        Route::post('complaint-reports/{complaintReport}/status', [ComplaintReportController::class, 'updateStatus'])
+            ->name('complaint-reports.status')
+            ->whereNumber('complaintReport');
     });
 
-    // Aksi keputusan approval: Implementasi, Tolak, dan Selesai/Go Live.
-    // Khusus admin (decide_approvals); pemilik keluhan tidak punya aksi status.
-    Route::middleware('permission:decide_approvals')->group(function () {
-        Route::post('approvals/{approval}/status', [ApprovalController::class, 'updateStatus'])->name('approvals.status');
-        Route::post('approvals/{approval}/implementation', [ApprovalController::class, 'implementation'])->name('approvals.implementation');
-        Route::post('approvals/{approval}/reject', [ApprovalController::class, 'reject'])->name('approvals.reject');
-        Route::post('approvals/{approval}/go-live', [ApprovalController::class, 'goLive'])->name('approvals.go-live');
+    // Timeline mandiri sistem/fitur + tahapan dinamis (khusus admin).
+    Route::middleware('permission:manage_timelines')->group(function () {
+        Route::post('timelines/{timeline}/stages/{stage}/status', [TimelineController::class, 'updateStageStatus'])
+            ->name('timelines.stages.status')
+            ->whereNumber(['timeline', 'stage']);
+        Route::resource('timelines', TimelineController::class);
+    });
+
+    // Kategori timeline (master data).
+    Route::middleware('permission:manage_timeline_categories')->group(function () {
+        Route::resource('timeline-categories', TimelineCategoryController::class)->except(['show']);
     });
 
     // Report semua pelaporan (read-only untuk pemegang permission report)

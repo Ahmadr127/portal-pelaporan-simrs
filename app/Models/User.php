@@ -72,37 +72,25 @@ class User extends Authenticatable
         return (bool) $this->role?->hasPermission($permission);
     }
 
-    public function canViewAllApprovals(): bool
+    /**
+     * Ubah status pelaporan (In Progress / Reject / Selesai) beserta catatannya.
+     * Khusus admin/pemegang decide_complaint_reports, bukan pemilik pelaporan.
+     */
+    public function canDecideComplaintReports(): bool
     {
-        return $this->hasPermission('view_all_approvals')
-            || $this->hasPermission('review_approvals')
-            || $this->hasPermission('approve_approvals')
-            || $this->hasPermission('decide_approvals')
-            || $this->hasPermission('manage_approval_timelines');
+        return $this->hasPermission('decide_complaint_reports');
     }
 
     /**
-     * Kelola timeline tindak lanjut (tombol Tindak Lanjut + status tahap).
-     * Khusus admin/pemegang manage_approval_timelines, bukan pemilik keluhan.
+     * Kelola timeline mandiri (CRUD timeline, tahapan, dan status tahap).
      */
-    public function canManageApprovalTimelines(): bool
+    public function canManageTimelines(): bool
     {
-        return $this->hasPermission('manage_approval_timelines');
+        return $this->hasPermission('manage_timelines');
     }
 
-    /**
-     * Jalankan aksi keputusan approval: Implementasi, Tolak, dan Go Live.
-     * Khusus admin/pemegang decide_approvals, bukan pemilik keluhan.
-     */
-    public function canDecideApprovals(): bool
+    public function canManageTimelineCategories(): bool
     {
-        return $this->hasPermission('decide_approvals');
-    }
-
-    public function canAccessApprovals(): bool
-    {
-        return $this->hasPermission('manage_approvals')
-            || $this->canViewAllApprovals()
-            || $this->hasPermission('view_all_complaint_reports');
+        return $this->hasPermission('manage_timeline_categories');
     }
 }

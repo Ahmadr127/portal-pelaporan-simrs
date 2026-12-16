@@ -1,14 +1,14 @@
 @props([
-    'approval' => null,
+    'timeline' => null,
     'action',
     'method' => 'POST',
     'noteTypes' => [],
-    'priorities' => [],
+    'categories' => [],
 ])
 
 @php
-    $existingTimelines = $approval
-        ? $approval->timelines->map(fn ($t) => [
+    $existingStages = $timeline
+        ? $timeline->stages->map(fn ($t) => [
             'id' => $t->id,
             'stage_name' => $t->stage_name,
             'date_mode' => $t->isDateRange() ? 'range' : 'single',
@@ -22,8 +22,8 @@
         ])->values()->all()
         : [];
 
-    if (empty($existingTimelines)) {
-        $existingTimelines = [[
+    if (empty($existingStages)) {
+        $existingStages = [[
             'id' => null,
             'stage_name' => '',
             'date_mode' => 'single',
@@ -37,7 +37,7 @@
         ]];
     }
 
-    $oldTimelines = old('timelines', $existingTimelines);
+    $oldTimelines = old('timelines', $existingStages);
 @endphp
 
 <form action="{{ $action }}" method="POST" autocomplete="off">
@@ -47,47 +47,47 @@
     @endif
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="md:col-span-2">
+            <label for="name" class="block text-xs font-semibold text-gray-700 mb-1">Nama Sistem / Fitur <span class="text-red-500">*</span></label>
+            <input id="name" type="text" name="name" required maxlength="200"
+                   value="{{ old('name', $timeline->name ?? '') }}"
+                   placeholder="Contoh: Aplikasi Antrian Poliklinik"
+                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+            @error('name')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
+        </div>
+
         <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Prioritas</label>
-            <select name="priority" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white">
-                @foreach($priorities as $value => $label)
-                    <option value="{{ $value }}" @selected(old('priority', $approval->priority ?? 'medium') === $value)>{{ $label }}</option>
+            <label for="timeline_category_id" class="block text-xs font-semibold text-gray-700 mb-1">Kategori Timeline <span class="text-red-500">*</span></label>
+            <select id="timeline_category_id" name="timeline_category_id" required
+                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+                <option value="">-- Pilih kategori --</option>
+                @foreach($categories as $category)
+                    <option value="{{ $category->id }}" @selected((string) old('timeline_category_id', $timeline->timeline_category_id ?? '') === (string) $category->id)>
+                        {{ $category->name }}{{ $category->is_active ? '' : ' (nonaktif)' }}
+                    </option>
                 @endforeach
             </select>
-            @error('priority')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
+            @error('timeline_category_id')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
         </div>
 
-        <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Target Go Live</label>
-            <input type="date" name="target_go_live"
-                   value="{{ old('target_go_live', $approval?->target_go_live?->toDateString()) }}"
-                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
-            @error('target_go_live')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
-        </div>
-    </div>
-
-    <div class="mt-4">
-        <div>
-            <label for="harapan_solusi" class="block text-xs font-semibold text-gray-700 mb-1">Harapan / Solusi</label>
-            <textarea id="harapan_solusi" name="harapan_solusi" rows="3" maxlength="5000"
-                      placeholder="Harapan pelapor / solusi yang akan diterapkan..."
-                      class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">{{ old('harapan_solusi', $approval->harapan_solusi ?? '') }}</textarea>
-            @error('harapan_solusi')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
+        <div class="md:col-span-2">
+            <label for="description" class="block text-xs font-semibold text-gray-700 mb-1">Deskripsi</label>
+            <textarea id="description" name="description" rows="3" maxlength="5000"
+                      placeholder="Jelaskan tujuan/ruang lingkup sistem atau fitur..."
+                      class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">{{ old('description', $timeline->description ?? '') }}</textarea>
+            @error('description')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
         </div>
     </div>
 
-    <div class="mt-6" x-data="approvalTimeline(@js(array_values($oldTimelines)))">
+    <div class="mt-6" x-data="timelineForm(@js(array_values($oldTimelines)))">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-                <label class="block text-sm font-semibold text-sp-navy">Timeline Tindak Lanjut <span class="text-red-500">*</span></label>
-                <p class="text-xs text-gray-500">Tahap terakhir wajib <strong>Go Live</strong>. Tipe catatan bersifat opsional (fundamental/alert).</p>
+                <label class="block text-sm font-semibold text-sp-navy">Tahapan Timeline <span class="text-red-500">*</span></label>
+                <p class="text-xs text-gray-500">Susun tahapan secara berurutan. Tipe catatan bersifat opsional (fundamental/alert).</p>
             </div>
             <div class="flex items-center gap-2">
                 <button type="button" @click="addStage()" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-sp-primary border border-sp-primary/30 rounded-md hover:bg-sp-primary/5">
                     <i class="bi bi-plus-lg"></i> Tambah Tahap
-                </button>
-                <button type="button" @click="addGoLive()" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-gray-600 border border-gray-300 rounded-md bg-white hover:bg-gray-50">
-                    <i class="bi bi-flag"></i> Tambah Go Live
                 </button>
             </div>
         </div>
@@ -102,7 +102,6 @@
                         <div class="flex items-center gap-2">
                             <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-sp-primary/10 text-xs font-bold text-sp-primary" x-text="index + 1"></span>
                             <span class="text-xs font-semibold text-gray-600">Tahap <span x-text="index + 1"></span></span>
-                            <span x-show="isGoLive(row)" class="inline-flex px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold">Go Live</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <button type="button" @click="moveUp(index)" x-show="index > 0" class="text-xs font-semibold text-gray-500 hover:underline">Naik</button>
@@ -177,18 +176,13 @@
                 </div>
             </template>
         </div>
-
-        <p class="mt-2 text-xs" :class="lastIsGoLive() ? 'text-emerald-600' : 'text-amber-600'">
-            <i class="bi" :class="lastIsGoLive() ? 'bi-check-circle' : 'bi-exclamation-triangle'"></i>
-            <span x-text="lastIsGoLive() ? 'Tahap terakhir sudah Go Live.' : 'Tahap terakhir belum Go Live. Tahap terakhir wajib Go Live.'"></span>
-        </p>
     </div>
 
     <div class="flex justify-end gap-2 mt-5 pt-3 border-t border-gray-100">
-        <a href="{{ $approval ? route('approvals.show', $approval) : route('dashboard') }}"
+        <a href="{{ $timeline ? route('timelines.show', $timeline) : route('timelines.index') }}"
            class="px-4 py-2 text-sm font-semibold text-gray-600 border border-gray-300 rounded-md bg-white hover:bg-gray-50">Batal</a>
         <button class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark">
-            <i class="bi bi-check-lg"></i> Simpan Persetujuan
+            <i class="bi bi-check-lg"></i> Simpan Timeline
         </button>
     </div>
 </form>
@@ -196,7 +190,7 @@
 @push('scripts')
 <script>
 document.addEventListener('alpine:init', () => {
-    Alpine.data('approvalTimeline', (initial = []) => ({
+    Alpine.data('timelineForm', (initial = []) => ({
         rows: (initial.length ? initial : [{}]).map((row, index) => ({
             id: row.id ?? null,
             stage_name: row.stage_name ?? '',
@@ -213,13 +207,6 @@ document.addEventListener('alpine:init', () => {
 
         addStage() {
             this.rows.push(this.newRow(''));
-        },
-
-        addGoLive() {
-            if (this.rows.some(row => this.isGoLive(row))) {
-                return;
-            }
-            this.rows.push(this.newRow('Go Live'));
         },
 
         newRow(name) {
@@ -256,15 +243,6 @@ document.addEventListener('alpine:init', () => {
                 const [row] = this.rows.splice(index, 1);
                 this.rows.splice(index + 1, 0, row);
             }
-        },
-
-        isGoLive(row) {
-            const name = (row.stage_name || '').toLowerCase().replace(/\s+/g, ' ');
-            return name.includes('go live') || name.includes('golive');
-        },
-
-        lastIsGoLive() {
-            return this.rows.length > 0 && this.isGoLive(this.rows[this.rows.length - 1]);
         },
     }));
 });

@@ -62,6 +62,25 @@ return [
         ],
     ],
     [
+        'title' => 'Timeline',
+        'menus' => [
+            [
+                'label' => 'Timeline',
+                'icon' => 'bi-diagram-3-fill',
+                'route' => 'timelines.index',
+                'route_pattern' => 'timelines.*',
+                'permission' => 'manage_timelines',
+            ],
+            [
+                'label' => 'Kategori Timeline',
+                'icon' => 'bi-bookmark-star-fill',
+                'route' => 'timeline-categories.index',
+                'route_pattern' => 'timeline-categories.*',
+                'permission' => 'manage_timeline_categories',
+            ],
+        ],
+    ],
+    [
         'title' => 'Pengaturan',
         'menus' => [
             [

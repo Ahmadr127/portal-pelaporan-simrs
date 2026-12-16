@@ -1,55 +1,6 @@
 import './bootstrap';
 
 document.addEventListener('alpine:init', () => {
-    Alpine.data('ganttChart', () => ({
-        tooltip: { open: false, x: 0, y: 0, data: {} },
-
-        /**
-         * Geser area timeline horizontal sehingga kolom tanggal target terlihat.
-         * Dipakai saat baris tahap/pelaporan di panel kiri diklik.
-         */
-        scrollToDate(left) {
-            const scroller = this.$root?.querySelector('[data-gantt-scroller]')
-                ?? document.querySelector('[data-gantt-scroller]');
-            if (!scroller) return;
-
-            const panelWidth = scroller.querySelector('[data-gantt-left-panel]')?.offsetWidth ?? 0;
-            const visibleWidth = Math.max(0, scroller.clientWidth - panelWidth);
-            const target = Math.max(0, left - panelWidth - Math.max(0, visibleWidth / 2));
-
-            const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
-            scroller.scrollTo({ left: target, behavior: reduceMotion ? 'auto' : 'smooth' });
-        },
-
-        showTooltip(event, data) {
-            const width = 288;
-            const height = 220;
-            const rect = event.currentTarget?.getBoundingClientRect?.();
-            const clientX = typeof event.clientX === 'number' && event.clientX > 0
-                ? event.clientX
-                : (rect ? rect.left + rect.width / 2 : window.innerWidth / 2);
-            const clientY = typeof event.clientY === 'number' && event.clientY > 0
-                ? event.clientY
-                : (rect ? rect.top + rect.height / 2 : window.innerHeight / 2);
-
-            let x = clientX + 14;
-            let y = clientY + 14;
-
-            if (x + width > window.innerWidth - 12) {
-                x = Math.max(12, clientX - width - 14);
-            }
-            if (y + height > window.innerHeight - 12) {
-                y = Math.max(12, clientY - height - 14);
-            }
-
-            this.tooltip = { open: true, x, y, data: data || {} };
-        },
-
-        hideTooltip() {
-            this.tooltip.open = false;
-        },
-    }));
-
     Alpine.data('chartComponent', (config) => ({
         chart: null,
 

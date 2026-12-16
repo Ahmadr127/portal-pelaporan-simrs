@@ -6,7 +6,7 @@
 <div class="space-y-4">
     <x-card padding="false">
         <x-slot name="title">Report Pelaporan</x-slot>
-        <x-slot name="subtitle">Seluruh pelaporan keluhan dari semua pengguna, lengkap dengan status persetujuan, timeline, dan progres tindak lanjut.</x-slot>
+        <x-slot name="subtitle">Seluruh pelaporan keluhan dari semua pengguna beserta status penanganannya.</x-slot>
         <x-slot name="actions">
             @php
                 $exportParams = array_filter($filters, fn ($value) => $value !== null && $value !== '');
@@ -77,14 +77,8 @@
             </div>
         </form>
 
-        <x-table :columns="['Waktu', 'Unit', 'Kategori', 'Keluhan', 'Pelapor', 'Status Approval', 'Tahap & Progres', 'Target Go Live', 'Aksi']" :pagination="$reports" class="border-0 rounded-none shadow-none" empty="Belum ada pelaporan.">
+        <x-table :columns="['Waktu', 'Unit', 'Kategori', 'Keluhan', 'Pelapor', 'Status', 'Catatan', 'Aksi']" :pagination="$reports" class="border-0 rounded-none shadow-none" empty="Belum ada pelaporan.">
             @foreach($reports as $report)
-                @php
-                    $ap = $report->approval;
-                    $canManageApproval = $ap
-                        && $ap->isEditable()
-                        && auth()->user()->canManageApprovalTimelines();
-                @endphp
                 <tr class="hover:bg-gray-50 align-top">
                     <td class="px-4 py-2.5 text-xs whitespace-nowrap">{{ $report->created_at?->format('d/m/Y H:i') }}</td>
                     <td class="px-4 py-2.5 text-sm">{{ $report->unit_name ?: '—' }}</td>
@@ -108,18 +102,11 @@
                     </td>
                     <td class="px-4 py-2.5 text-xs">{{ $report->creator->name ?? $report->creator->username ?? '—' }}</td>
 
-                    @include('complaint-reports.partials.approval-meta', ['report' => $report])
+                    @include('complaint-reports.partials.status-meta', ['report' => $report])
 
                     <td class="px-4 py-2.5">
                         <div class="flex flex-wrap items-center gap-2">
-                            @if($ap)
-                                <a href="{{ route('approvals.show', $ap) }}" class="text-sp-primary hover:underline text-xs font-semibold">Detail</a>
-                            @else
-                                <a href="{{ route('report-complaints.show', $report) }}" class="text-sp-primary hover:underline text-xs font-semibold">Detail</a>
-                            @endif
-                            @if($canManageApproval)
-                                <a href="{{ route('approvals.edit', $ap) }}" class="text-sp-primary hover:underline text-xs font-semibold">Persetujuan</a>
-                            @endif
+                            <a href="{{ route('report-complaints.show', $report) }}" class="text-sp-primary hover:underline text-xs font-semibold">Detail</a>
                             @if(auth()->user()->hasPermission('manage_complaint_reports'))
                                 <a href="{{ route('complaint-reports.edit', $report) }}" class="text-sp-primary hover:underline text-xs font-semibold">Edit</a>
                                 <form action="{{ route('complaint-reports.destroy', $report) }}" method="POST" onsubmit="return confirm('Hapus pelaporan ini?')">

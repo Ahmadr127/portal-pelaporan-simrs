@@ -69,6 +69,14 @@
                               placeholder="Jelaskan keluhan...">{{ $oldKeluhan }}</textarea>
                     @error('keluhan')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
                 </div>
+
+                <div class="md:col-span-2">
+                    <label for="harapan_solusi" class="block text-xs font-semibold text-gray-700 mb-1">Harapan / Solusi <span class="text-gray-400 font-normal">(opsional)</span></label>
+                    <textarea id="harapan_solusi" name="harapan_solusi" rows="3" maxlength="5000"
+                              class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary"
+                              placeholder="Tuliskan harapan atau solusi yang diinginkan...">{{ old('harapan_solusi', $complaintReport->harapan_solusi) }}</textarea>
+                    @error('harapan_solusi')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
+                </div>
             </div>
 
             @if($complaintReport->attachments->isNotEmpty())

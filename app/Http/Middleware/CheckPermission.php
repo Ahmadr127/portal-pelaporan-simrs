@@ -11,8 +11,8 @@ class CheckPermission
     /**
      * Izinkan akses jika pengguna memiliki salah satu permission yang diminta.
      *
-     * Contoh pemakaian: middleware('permission:manage_approvals,view_all_approvals')
-     * atau middleware('permission:manage_approvals|view_all_approvals').
+     * Contoh pemakaian: middleware('permission:manage_complaint_reports,view_all_complaint_reports')
+     * atau middleware('permission:manage_complaint_reports|view_all_complaint_reports').
      */
     public function handle(Request $request, Closure $next, string ...$permissions)
     {
