@@ -90,28 +90,29 @@
                 </div>
             </x-card>
         @else
-            <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 gap-4">
                 @foreach($milestoneCards as $card)
                     @php
                         $statusBadge = match ($card['status']) {
-                            'done' => 'bg-emerald-100 text-emerald-800',
-                            'in_progress' => 'bg-blue-100 text-blue-800',
-                            'blocked' => 'bg-red-100 text-red-800',
-                            default => 'bg-gray-100 text-gray-700',
+                            'done' => 'bg-sp-primary text-white',
+                            'in_progress' => 'bg-blue-600 text-white',
+                            'blocked' => 'bg-red-600 text-white',
+                            default => 'bg-gray-500 text-white',
                         };
                     @endphp
                     <x-card padding="false">
                         <div class="p-4 border-b border-gray-100">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
-                                    <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="inline-flex items-center gap-1 rounded-full bg-sp-primary/10 px-2 py-0.5 text-[11px] font-semibold text-sp-primary">
+                                    {{-- <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-sp-primary px-2 py-0.5 text-[11px] font-semibold text-white">
                                             <i class="bi bi-tag"></i> {{ $card['category'] }}
                                         </span>
                                         <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $statusBadge }}">
                                             {{ $card['status_label'] }}
                                         </span>
-                                    </div>
+                                        <span class="text-[11px] text-gray-400">{{ $card['stage_count'] }} tahap</span>
+                                    </div> --}}
                                     <div class="mt-1.5">
                                         @if($card['detail_url'])
                                             <a href="{{ $card['detail_url'] }}" class="text-sm font-bold text-sp-navy hover:text-sp-primary hover:underline">
@@ -121,79 +122,83 @@
                                             <span class="text-sm font-bold text-sp-navy">{{ $card['name'] }}</span>
                                         @endif
                                     </div>
-                                    @if($card['description'])
-                                        <p class="mt-0.5 text-xs text-gray-500 line-clamp-2" title="{{ $card['description'] }}">{{ $card['description'] }}</p>
-                                    @endif
-                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-400">
-                                        <span><i class="bi bi-person"></i> {{ $card['creator'] }}</span>
-                                    </div>
                                 </div>
-                                <div class="text-right shrink-0">
-                                    <div class="text-lg font-bold text-sp-primary">{{ $card['progress'] }}%</div>
-                                    <div class="text-[10px] text-gray-400">{{ $card['stage_count'] }} tahap</div>
-                                </div>
-                            </div>
-                            <div class="mt-2.5 h-1.5 w-full rounded-full bg-gray-200 overflow-hidden">
-                                <div class="h-full bg-sp-primary" style="width: {{ $card['progress'] }}%"></div>
                             </div>
                         </div>
 
-                        <div class="p-4">
+                        <div class="p-4 md:px-5 md:py-5">
                             @if($card['stage_count'] === 0)
                                 <div class="text-xs text-gray-400">Belum ada tahap.</div>
                             @else
-                                <ol class="space-y-2.5">
-                                    @foreach($card['stages'] as $stage)
-                                        @php
-                                            $stageDot = match ($stage['status']) {
-                                                'done' => 'bg-emerald-50 text-emerald-600 border-emerald-200',
-                                                'in_progress' => 'bg-blue-50 text-blue-600 border-blue-200',
-                                                'blocked' => 'bg-red-50 text-red-600 border-red-200',
-                                                default => 'bg-gray-50 text-gray-500 border-gray-200',
-                                            };
-                                            $stageIcon = match ($stage['status']) {
-                                                'done' => 'bi-check-lg',
-                                                'in_progress' => 'bi-arrow-repeat',
-                                                'blocked' => 'bi-exclamation-octagon-fill',
-                                                default => 'bi-clock',
-                                            };
-                                            $stageBadge = match ($stage['status']) {
-                                                'done' => 'bg-emerald-100 text-emerald-800',
-                                                'in_progress' => 'bg-blue-100 text-blue-800',
-                                                'blocked' => 'bg-red-100 text-red-800',
-                                                default => 'bg-gray-100 text-gray-700',
-                                            };
-                                        @endphp
-                                        <li class="flex items-start gap-2.5">
-                                            <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border {{ $stageDot }}">
-                                                <i class="bi {{ $stageIcon }} text-[10px]"></i>
-                                            </span>
-                                            <div class="min-w-0 flex-1">
-                                                <div class="flex flex-wrap items-center gap-1.5">
-                                                    <span class="text-xs font-semibold text-gray-800">{{ $stage['stage_name'] }}</span>
-                                                    <span class="inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-semibold {{ $stageBadge }}">{{ $stage['status_label'] }}</span>
-                                                    @if($stage['is_overdue'])
-                                                        <span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-red-600">
-                                                            <i class="bi bi-exclamation-triangle"></i> Terlambat
-                                                        </span>
-                                                    @endif
+                                <div class="overflow-x-auto pb-1">
+                                    <ol class="flex flex-col md:flex-row md:items-start">
+                                        @foreach($card['stages'] as $stage)
+                                            @php
+                                                $nodeColor = match ($stage['status']) {
+                                                    'done' => 'bg-sp-primary',
+                                                    'in_progress' => 'bg-blue-500',
+                                                    'blocked' => 'bg-red-500',
+                                                    default => 'bg-gray-400',
+                                                };
+                                                $statusText = match ($stage['status']) {
+                                                    'done' => 'text-sp-primary',
+                                                    'in_progress' => 'text-blue-600',
+                                                    'blocked' => 'text-red-600',
+                                                    default => 'text-gray-500',
+                                                };
+                                                $noteIsAlert = $stage['note_type'] === 'alert';
+                                            @endphp
+                                            <li class="relative pb-5 pl-5 last:pb-0 md:min-w-[180px] md:flex-1 md:basis-0 md:pb-0 md:pl-0">
+                                                {{-- Garis vertikal untuk tampilan mobile --}}
+                                                @unless($loop->first)
+                                                    <span class="absolute left-[4px] top-0 h-2.5 w-px bg-gray-200 md:hidden" aria-hidden="true"></span>
+                                                @endunless
+                                                @unless($loop->last)
+                                                    <span class="absolute left-[4px] top-2.5 bottom-0 w-px bg-gray-200 md:hidden" aria-hidden="true"></span>
+                                                @endunless
+
+                                                {{-- Node untuk tampilan mobile --}}
+                                                <span class="absolute left-0 top-1 h-3 w-3 rounded-full {{ $nodeColor }} md:hidden" aria-hidden="true"></span>
+
+                                                {{-- Sumbu horizontal dan node untuk tampilan desktop --}}
+                                                <div class="hidden w-full items-center md:flex" aria-hidden="true">
+                                                    <span class="h-0.5 flex-1 {{ $loop->first ? 'bg-transparent' : 'bg-gray-200' }}"></span>
+                                                    <span class="h-3 w-3 shrink-0 rounded-full ring-4 ring-white {{ $nodeColor }}"></span>
+                                                    <span class="h-0.5 flex-1 {{ $loop->last ? 'bg-transparent' : 'bg-gray-200' }}"></span>
                                                 </div>
-                                                <div class="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-gray-400">
-                                                    <span><i class="bi bi-calendar-event"></i> Rencana: {{ $stage['planned_label'] }}</span>
-                                                    @if($stage['actual_label'])
-                                                        <span><i class="bi bi-calendar-check"></i> Realisasi: {{ $stage['actual_label'] }}</span>
-                                                    @endif
-                                                </div>
-                                                @if($stage['note'])
-                                                    <div class="mt-1 rounded-md px-2 py-1 text-[11px] {{ $stage['note_type'] === 'alert' ? 'bg-amber-50 border border-amber-200 text-amber-900' : 'bg-slate-50 border border-slate-200 text-slate-700' }}">
-                                                        <span class="font-semibold">{{ $stage['note_type_label'] }}:</span>
-                                                        <span class="whitespace-pre-line">{{ $stage['note'] }}</span>
+
+                                                <div class="md:flex md:flex-col md:items-center md:px-3 md:text-center">
+                                                    <div class="text-xs font-semibold leading-snug text-sp-navy md:mt-2.5 md:max-w-[220px]">
+                                                        {{ $stage['stage_name'] }}
                                                     </div>
-                                                @endif
-                                            </div>
-                                        </li>
-                                    @endforeach
-                                </ol>
+                                                    <div class="mt-0.5 text-[11px] tabular-nums text-gray-500">
+                                                        {{ $stage['planned_label'] }}
+                                                    </div>
+                                                    @if($stage['actual_label'])
+                                                        <div class="text-[10px] tabular-nums text-gray-400">
+                                                            Realisasi: {{ $stage['actual_label'] }}
+                                                        </div>
+                                                    @endif
+                                                    <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 md:justify-center">
+                                                        <span class="text-[10px] font-semibold {{ $statusText }}">{{ $stage['status_label'] }}</span>
+                                                        @if($stage['is_overdue'])
+                                                            <span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-red-600">
+                                                                <i class="bi bi-exclamation-triangle"></i> Terlambat
+                                                            </span>
+                                                        @endif
+                                                    </div>
+                                                    @if($stage['note'])
+                                                        <div class="mt-1.5 max-w-sm text-[11px] leading-snug {{ $noteIsAlert ? 'text-amber-700' : 'text-gray-500' }} md:mx-auto md:max-w-[240px]">
+                                                            <i class="bi {{ $noteIsAlert ? 'bi-exclamation-triangle' : 'bi-info-circle' }}"></i>
+                                                            <span class="font-semibold">{{ $stage['note_type_label'] }}:</span>
+                                                            <span class="whitespace-pre-line">{{ $stage['note'] }}</span>
+                                                        </div>
+                                                    @endif
+                                                </div>
+                                            </li>
+                                        @endforeach
+                                    </ol>
+                                </div>
                             @endif
                         </div>
                     </x-card>

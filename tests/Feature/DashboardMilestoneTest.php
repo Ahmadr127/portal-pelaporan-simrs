@@ -142,6 +142,7 @@ class DashboardMilestoneTest extends TestCase
                 'stage_name' => 'Analisa',
                 'planned_start_date' => '2026-12-01',
                 'planned_end_date' => '2026-12-05',
+                'actual_date' => '2026-12-04',
                 'status' => 'done',
                 'note_type' => 'fundamental',
                 'note' => 'Kebutuhan disepakati.',
@@ -168,7 +169,7 @@ class DashboardMilestoneTest extends TestCase
         $response->assertOk()
             ->assertSee('Milestone Timeline Sistem &amp; Fitur', false)
             ->assertSee('Aplikasi Antrian')
-            ->assertSee('Antrian digital pendaftaran.')
+            ->assertDontSee('Antrian digital pendaftaran.')
             ->assertSee('SIMRS')
             ->assertSee('Analisa')
             ->assertSee('Uji Coba')
@@ -176,8 +177,17 @@ class DashboardMilestoneTest extends TestCase
             ->assertDontSee('Target Go Live')
             ->assertSee('Kebutuhan disepakati.')
             ->assertSee('Server staging terbatas.')
-            ->assertSee('33%')
+            ->assertDontSee('33%')
             ->assertSee('01/12/2026 – 05/12/2026')
+            ->assertSee('Realisasi: 04/12/2026')
+            ->assertSee('Selesai')
+            ->assertSee('Berjalan')
+            ->assertSee('Menunggu')
+            ->assertDontSee('#1')
+            ->assertDontSee('#2')
+            ->assertDontSee('#3')
+            ->assertSee('md:flex-row', false)
+            ->assertSee('md:hidden', false)
             ->assertSee('Terlambat')
             ->assertSee(route('timelines.show', $timeline))
             ->assertDontSee('Gantt Chart')
@@ -189,7 +199,8 @@ class DashboardMilestoneTest extends TestCase
         $card = $cards[0];
         $this->assertSame('Aplikasi Antrian', $card['name']);
         $this->assertSame('SIMRS', $card['category']);
-        $this->assertSame($admin->name, $card['creator']);
+        $this->assertArrayNotHasKey('description', $card);
+        $this->assertArrayNotHasKey('creator', $card);
         $this->assertArrayNotHasKey('target_date', $card);
         $this->assertSame(33, $card['progress']);
         $this->assertSame('in_progress', $card['status']);

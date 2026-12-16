@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Pelaporan Keluhan')
+@section('title', 'Pengajuan')
 
 @section('content')
 <div class="space-y-4">
     <x-card padding="false">
-        <x-slot name="title">Pelaporan Keluhan</x-slot>
+        <x-slot name="title">Pengajuan </x-slot>
         <x-slot name="subtitle">Daftar pelaporan keluhan yang Anda buat beserta status penanganannya.</x-slot>
         <x-slot name="actions">
             <a href="{{ route('complaint-reports.create') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark transition-colors">

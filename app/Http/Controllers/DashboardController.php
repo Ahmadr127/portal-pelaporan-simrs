@@ -217,9 +217,7 @@ class DashboardController extends Controller
             return [
                 'id' => $timeline->id,
                 'name' => $name,
-                'description' => $timeline->description,
                 'category' => $timeline->category?->name ?: '—',
-                'creator' => $timeline->creator?->name ?: ($timeline->creator?->username ?: '—'),
                 'created_at' => $timeline->created_at?->format('d/m/Y'),
                 'progress' => $timeline->progressPercent(),
                 'status' => $timeline->progressStatus(),

@@ -97,6 +97,7 @@ Status: **SELESAI** — seluruh checklist sudah dikerjakan dan diuji.
 - [x] `routes/web.php`: hapus route approval, tambah route timeline, kategori timeline, status pelaporan, detail pelaporan.
 - [x] `config/menu.php`: grup menu Timeline (Timeline + Kategori Timeline).
 - [x] `database/seeders/RolePermissionSeeder.php`: permission baru, hapus permission lama, sinkron role admin/user.
+- [x] `database/seeders/TimelineSeeder.php`: seeder mandiri berbagai skenario timeline (idempoten, dipanggil terpisah dengan `php artisan db:seed --class=TimelineSeeder`).
 
 ### Tahap 4 — Blade
 - [x] Hapus view lama: `resources/views/approvals/`, `components/approvals/`, partial `approval-meta`, `approval-timeline`, `components/gantt-chart.blade.php` (tidak terpakai) + Alpine `ganttChart` di `resources/js/app.js`.
@@ -115,7 +116,8 @@ Status: **SELESAI** — seluruh checklist sudah dikerjakan dan diuji.
 - [x] `tests/Feature/TimelineCategoryTest.php`: CRUD kategori timeline + blokir hapus saat dipakai + unique.
 - [x] Ganti `tests/Feature/DashboardGanttTest.php` dengan `tests/Feature/DashboardMilestoneTest.php` (milestone timeline mandiri, statistik pelaporan, filter, overdue, hak tautan detail).
 - [x] `tests/Feature/ApprovalMigrationTest.php`: migrasi data approval lama → pelaporan & timeline mandiri + sinkron permission.
-- [x] `php artisan test` lulus seluruhnya: **37 test, 433 assertion**.
+- [x] `tests/Feature/TimelineSeederTest.php`: verifikasi seluruh skenario seeder timeline + idempotensi (seed dua kali tidak menggandakan data).
+- [x] `php artisan test` lulus seluruhnya: **38 test, 470 assertion**.
 - [x] `npm run build` sukses setelah perubahan kelas Tailwind/JS.
 - [x] Verifikasi migration pada database uji (SQLite `:memory:` via test) + migrasi lokal `2026_12_16_000001` s.d. `000004` berstatus Ran.
 - [x] Update dokumen ini.
@@ -133,6 +135,8 @@ Status: **SELESAI** — seluruh checklist sudah dikerjakan dan diuji.
 - Migrasi 3 memakai `DB::table` agar kompatibel SQLite (test) & PostgreSQL (produksi). Kategori timeline hasil migrasi dibuat dari `kategori_keluhan`/kategori/item pelaporan; bila kosong dibiarkan `null`.
 - Riwayat status menyimpan aksi lama (`review`, `approve`, dst.) dengan label yang dipetakan di `ComplaintReportStatusHistory::ACTION_LABELS`.
 - Audit log otomatis aktif untuk `ComplaintReport`, `Timeline`, `TimelineCategory`, `TimelineStage` (bukan riwayat status).
+- Tampilan kartu milestone dashboard: kartu full-width satu kolom, hanya menampilkan nama timeline (tanpa deskripsi/pembuat). Tahap tampil sebagai timeline horizontal minimalis: satu garis sumbu kontinu dengan node berwarna sesuai status (Selesai teal `sp-primary`, Berjalan biru, Menunggu abu-abu, Terhambat merah), nama tahap dan tanggal di bawah node, status berupa teks kecil, catatan berupa teks polos (tanpa kotak terpisah), tanpa nomor urut `#1/#2`, tanpa progress bar/persentase. Pada layar mobile timeline berubah menjadi vertikal dan seluruh informasi tahap tetap tampil.
+- `TimelineSeeder` membuat 4 kategori (SIMRS, Jaringan, Aplikasi Penunjang, Lainnya) dan 10 skenario timeline: selesai 100% (Pendaftaran Online SIMRS), berjalan + tahap terlambat (Rekam Medis Elektronik), terhambat (Upgrade Jaringan Backbone), belum mulai (Aplikasi Antrian Poliklinik), satu tahap tanpa tanggal (Dashboard Eksekutif), banyak tahap 43% (Integrasi LIS Laboratorium), lintas tahun (Transformasi Digital Lintas Tahun), tanpa kategori (Backup Server Terpusat), tanpa tahap (Timeline Belum Ada Tahap), dan konten panjang (Modernisasi Bridging SIMRS ke BPJS Kesehatan dan Aplikasi Eksternal). Seeder memakai `updateOrCreate` berdasarkan nama timeline/kategori, menghapus lalu membuat ulang tahap timeline terkelola, dan memakai user pertama sebagai `created_by` bila ada. `DatabaseSeeder` tidak memanggil seeder ini agar data contoh tidak masuk otomatis; jalankan manual: `php artisan db:seed --class=TimelineSeeder`.
 
 ## 7. File yang Dikerjakan
 - Migrasi: `database/migrations/2026_12_16_000001_*` s.d. `000004_*`.
@@ -141,6 +145,6 @@ Status: **SELESAI** — seluruh checklist sudah dikerjakan dan diuji.
 - Controller: `TimelineController.php` (baru), `TimelineCategoryController.php` (baru), `ComplaintReportController.php`, `DashboardController.php`, `ApprovalController.php` (dihapus).
 - View: `resources/views/timelines/*`, `resources/views/timeline-categories/*`, `resources/views/components/timelines/*`, `resources/views/complaint-reports/*`, `resources/views/dashboard.blade.php`; dihapus: `resources/views/approvals/*`, `resources/views/components/approvals/*`, `resources/views/components/gantt-chart.blade.php`, partial approval lama.
 - Aset: `resources/js/app.js` (hapus `ganttChart`).
-- Konfigurasi: `routes/web.php`, `config/menu.php`, `database/seeders/RolePermissionSeeder.php`.
-- Test: `tests/Feature/PelaporanStatusTest.php`, `tests/Feature/TimelineTest.php`, `tests/Feature/TimelineCategoryTest.php`, `tests/Feature/DashboardMilestoneTest.php`, `tests/Feature/ApprovalMigrationTest.php` (menggantikan test approval & Gantt lama).
+- Konfigurasi & seeder: `routes/web.php`, `config/menu.php`, `database/seeders/RolePermissionSeeder.php`, `database/seeders/TimelineSeeder.php`.
+- Test: `tests/Feature/PelaporanStatusTest.php`, `tests/Feature/TimelineTest.php`, `tests/Feature/TimelineCategoryTest.php`, `tests/Feature/DashboardMilestoneTest.php`, `tests/Feature/ApprovalMigrationTest.php` (menggantikan test approval & Gantt lama), `tests/Feature/TimelineSeederTest.php`.
 - Dokumen: `docs/task-refactor-pelaporan-timeline.md` (file ini).

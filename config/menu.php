@@ -39,7 +39,7 @@ return [
         'title' => 'Pelaporan',
         'menus' => [
             [
-                'label' => 'Pelaporan Keluhan',
+                'label' => 'Pengajuan',
                 'icon' => 'bi-clipboard2-pulse-fill',
                 'route' => 'complaint-reports.index',
                 'route_pattern' => 'complaint-reports.*',
