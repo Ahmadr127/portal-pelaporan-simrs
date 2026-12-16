@@ -45,7 +45,7 @@
     @endif
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="md:col-span-2">
+        <div class="min-w-0">
             <label for="name" class="block text-xs font-semibold text-gray-700 mb-1">Nama Sistem / Fitur <span class="text-red-500">*</span></label>
             <input id="name" type="text" name="name" required maxlength="200"
                    value="{{ old('name', $timeline->name ?? '') }}"
@@ -54,7 +54,7 @@
             @error('name')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
         </div>
 
-        <div>
+        <div class="min-w-0">
             <label for="timeline_category_id" class="block text-xs font-semibold text-gray-700 mb-1">Kategori Timeline <span class="text-red-500">*</span></label>
             <select id="timeline_category_id" name="timeline_category_id" required
                     class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">

@@ -160,8 +160,15 @@
 
                                                 {{-- Card milestone di bawah node: struktur dua kolom (50:50) yang sama untuk semua posisi --}}
                                                 <div class="mt-2.5 flex flex-1 flex-col px-1.5">
-                                                    <div class="flex h-full flex-1 flex-col rounded-lg border border-[#E2E8F0] bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)]"
-                                                         data-milestone-position="{{ $position }}">
+                                                    @if($card['detail_url'])
+                                                        <a href="{{ $card['detail_url'] }}"
+                                                           aria-label="Lihat detail {{ $stage['stage_name'] }} – {{ $card['name'] }}"
+                                                           class="flex h-full flex-1 cursor-pointer flex-col rounded-lg border border-[#E2E8F0] bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition hover:border-sp-primary/40 hover:shadow-[0_2px_8px_rgba(15,23,42,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sp-primary/30"
+                                                           data-milestone-position="{{ $position }}">
+                                                    @else
+                                                        <div class="flex h-full flex-1 flex-col rounded-lg border border-[#E2E8F0] bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)]"
+                                                             data-milestone-position="{{ $position }}">
+                                                    @endif
                                                         <div class="grid grid-cols-2 gap-3">
                                                             {{-- Kolom kiri: informasi tanggal (rata kiri, sekunder) --}}
                                                             <div class="min-w-0 text-left">
@@ -189,7 +196,11 @@
                                                                 <span class="whitespace-pre-line break-words">{{ $stage['note'] }}</span>
                                                             </div>
                                                         @endif
-                                                    </div>
+                                                    @if($card['detail_url'])
+                                                        </a>
+                                                    @else
+                                                        </div>
+                                                    @endif
                                                 </div>
                                             </li>
                                         @endforeach
