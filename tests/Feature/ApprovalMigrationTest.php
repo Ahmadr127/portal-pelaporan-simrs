@@ -234,7 +234,7 @@ class ApprovalMigrationTest extends TestCase
         $this->assertNull($stages[0]->planned_date);
         $this->assertSame('2026-07-01', $stages[0]->planned_start_date);
         $this->assertSame('2026-07-05', $stages[0]->planned_end_date);
-        $this->assertSame('2026-07-04', $stages[0]->actual_date);
+        $this->assertFalse(Schema::hasColumn('timeline_stages', 'actual_date'));
         $this->assertSame('done', $stages[0]->status);
         $this->assertSame('fundamental', $stages[0]->note_type);
         $this->assertSame('Cek kabel dan driver.', $stages[0]->note);

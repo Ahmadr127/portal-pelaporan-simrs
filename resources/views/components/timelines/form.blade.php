@@ -15,7 +15,6 @@
             'planned_date' => $t->planned_date?->toDateString(),
             'planned_start_date' => $t->planned_start_date?->toDateString(),
             'planned_end_date' => $t->planned_end_date?->toDateString(),
-            'actual_date' => $t->actual_date?->toDateString(),
             'status' => $t->status,
             'note_type' => $t->note_type,
             'note' => $t->note,
@@ -30,7 +29,6 @@
             'planned_date' => '',
             'planned_start_date' => '',
             'planned_end_date' => '',
-            'actual_date' => '',
             'status' => 'pending',
             'note_type' => 'fundamental',
             'note' => '',
@@ -112,7 +110,6 @@
 
                     <input type="hidden" :name="`timelines[${index}][id]`" :value="row.id ?? ''">
                     <input type="hidden" :name="`timelines[${index}][status]`" :value="row.status">
-                    <input type="hidden" :name="`timelines[${index}][actual_date]`" :value="row.actual_date ?? ''">
 
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div class="md:col-span-2">
@@ -198,7 +195,6 @@ document.addEventListener('alpine:init', () => {
             planned_date: row.planned_date ?? '',
             planned_start_date: row.planned_start_date ?? '',
             planned_end_date: row.planned_end_date ?? '',
-            actual_date: row.actual_date ?? '',
             status: row.status ?? 'pending',
             note_type: row.note_type ?? 'fundamental',
             note: row.note ?? '',
@@ -217,7 +213,6 @@ document.addEventListener('alpine:init', () => {
                 planned_date: '',
                 planned_start_date: '',
                 planned_end_date: '',
-                actual_date: '',
                 status: 'pending',
                 note_type: 'fundamental',
                 note: '',

@@ -301,7 +301,6 @@ class TimelineTest extends TestCase
                     'date_mode' => 'range',
                     'planned_start_date' => '2026-12-02',
                     'planned_end_date' => '2026-12-06',
-                    'actual_date' => '2026-12-04',
                     'status' => 'done',
                     'note_type' => 'alert',
                     'note' => 'Catatan diperbarui.',
@@ -343,7 +342,6 @@ class TimelineTest extends TestCase
         $this->assertNull($updated->planned_date);
         $this->assertSame('2026-12-02', $updated->planned_start_date->toDateString());
         $this->assertSame('2026-12-06', $updated->planned_end_date->toDateString());
-        $this->assertSame('2026-12-04', $updated->actual_date->toDateString());
 
         $new = $stages->firstWhere('stage_name', 'Uji Coba Baru');
         $this->assertNotNull($new);
@@ -463,7 +461,6 @@ class TimelineTest extends TestCase
                 'planned_start_date' => $today->copy()->subDays(4)->toDateString(),
                 'planned_end_date' => $today->copy()->subDays(2)->toDateString(),
                 'status' => 'done',
-                'actual_date' => $today->copy()->subDays(3)->toDateString(),
             ],
             [
                 'stage_name' => 'Uji Coba',
@@ -497,16 +494,13 @@ class TimelineTest extends TestCase
             $today->copy()->subDays(4)->format('d/m/Y').' – '.$today->copy()->subDays(2)->format('d/m/Y'),
             $dateRangeStage->plannedPeriodLabel()
         );
-        $this->assertFalse($dateRangeStage->isOverdue());
 
         $singleStage = $stages[1];
         $this->assertFalse($singleStage->isDateRange());
         $this->assertSame($today->copy()->subDay()->format('d/m/Y'), $singleStage->plannedPeriodLabel());
-        $this->assertTrue($singleStage->isOverdue());
 
         $noDateStage = $stages[2];
         $this->assertSame('—', $noDateStage->plannedPeriodLabel());
-        $this->assertFalse($noDateStage->isOverdue());
         $this->assertSame('Fundamental', $noDateStage->noteTypeLabel());
         $this->assertSame('Terhambat', $noDateStage->statusLabel());
 

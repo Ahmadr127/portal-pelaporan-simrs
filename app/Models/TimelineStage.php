@@ -54,7 +54,6 @@ class TimelineStage extends Model
         'planned_date',
         'planned_start_date',
         'planned_end_date',
-        'actual_date',
         'status',
         'note_type',
         'note',
@@ -68,7 +67,6 @@ class TimelineStage extends Model
             'planned_date' => 'date',
             'planned_start_date' => 'date',
             'planned_end_date' => 'date',
-            'actual_date' => 'date',
         ];
     }
 
@@ -110,16 +108,5 @@ class TimelineStage extends Model
         }
 
         return $this->planned_date?->format('d/m/Y') ?? '—';
-    }
-
-    public function isOverdue(): bool
-    {
-        $deadline = $this->planned_end_date ?? $this->planned_date ?? $this->planned_start_date;
-
-        if (! $deadline || $this->status === self::STATUS_DONE) {
-            return false;
-        }
-
-        return $deadline->isPast();
     }
 }

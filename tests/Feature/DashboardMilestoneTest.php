@@ -142,7 +142,6 @@ class DashboardMilestoneTest extends TestCase
                 'stage_name' => 'Analisa',
                 'planned_start_date' => '2026-12-01',
                 'planned_end_date' => '2026-12-05',
-                'actual_date' => '2026-12-04',
                 'status' => 'done',
                 'note_type' => 'fundamental',
                 'note' => 'Kebutuhan disepakati.',
@@ -179,7 +178,7 @@ class DashboardMilestoneTest extends TestCase
             ->assertSee('Server staging terbatas.')
             ->assertDontSee('33%')
             ->assertSee('01/12/2026 – 05/12/2026')
-            ->assertSee('Realisasi: 04/12/2026')
+            ->assertDontSee('Realisasi:')
             ->assertSee('Selesai')
             ->assertSee('Berjalan')
             ->assertSee('Menunggu')
@@ -194,7 +193,7 @@ class DashboardMilestoneTest extends TestCase
                 'data-milestone-position="end"',
             ], false)
             ->assertSee('Rencana: 01/12/2026 – 05/12/2026')
-            ->assertSee('Terlambat')
+            ->assertDontSee('Terlambat')
             ->assertSee(route('timelines.show', $timeline))
             ->assertDontSee('Gantt Chart')
             ->assertDontSee('data-gantt-scroller', false)
@@ -218,7 +217,8 @@ class DashboardMilestoneTest extends TestCase
         $this->assertSame('done', $card['stages'][0]['status']);
         $this->assertSame('Selesai', $card['stages'][0]['status_label']);
         $this->assertSame('01/12/2026 – 05/12/2026', $card['stages'][0]['planned_label']);
-        $this->assertFalse($card['stages'][0]['is_overdue']);
+        $this->assertArrayNotHasKey('actual_label', $card['stages'][0]);
+        $this->assertArrayNotHasKey('is_overdue', $card['stages'][0]);
         $this->assertArrayNotHasKey('is_go_live', $card['stages'][0]);
 
         $this->assertSame('Uji Coba', $card['stages'][1]['stage_name']);
@@ -412,44 +412,4 @@ class DashboardMilestoneTest extends TestCase
         $this->assertSame((int) now()->year, $default->viewData('selectedYear'));
     }
 
-    public function test_overdue_count_menghitung_timeline_yang_memiliki_tahap_terlambat(): void
-    {
-        $this->travelTo(now()->setDate(2026, 7, 15)->setTime(10, 0));
-
-        $admin = $this->userWith(['manage_timelines']);
-        $category = TimelineCategory::create(['name' => 'SIMRS', 'is_active' => true]);
-
-        // Tahap lewat tanggal rencana dan belum selesai -> timeline terhitung overdue.
-        $this->makeTimeline($admin, $category, [
-            'name' => 'Timeline Terlambat',
-        ], [
-            ['stage_name' => 'Uji Coba', 'planned_date' => '2026-07-10', 'status' => 'in_progress'],
-            ['stage_name' => 'Peluncuran', 'planned_date' => '2026-08-01', 'status' => 'pending'],
-        ]);
-
-        // Tahap lewat tanggal tetapi sudah selesai -> tidak dihitung.
-        $this->makeTimeline($admin, $category, [
-            'name' => 'Timeline Selesai',
-        ], [
-            ['stage_name' => 'Analisa', 'planned_date' => '2026-07-01', 'status' => 'done'],
-        ]);
-
-        // Tahap masih di depan -> tidak dihitung.
-        $this->makeTimeline($admin, $category, [
-            'name' => 'Timeline Mendatang',
-        ], [
-            ['stage_name' => 'Analisa', 'planned_date' => '2026-08-01', 'status' => 'pending'],
-            ['stage_name' => 'Peluncuran', 'planned_date' => '2026-09-01', 'status' => 'pending'],
-        ]);
-
-        $response = $this->actingAs($admin)->get(route('dashboard', ['year' => 2026]));
-        $response->assertOk()
-            ->assertSee('1 timeline memiliki tahap terlambat.')
-            ->assertDontSee('Target Go Live')
-            ->assertSee('Timeline Terlambat')
-            ->assertSee('Timeline Selesai')
-            ->assertSee('Timeline Mendatang');
-
-        $this->assertSame(1, $response->viewData('overdueCount'));
-    }
 }

@@ -28,9 +28,6 @@
                 <p class="text-xs text-gray-500 mt-0.5">
                     Milestone tahapan dari timeline mandiri tahun {{ $selectedYear }}.
                     @if($selectedCategoryLabel) Kategori {{ $selectedCategoryLabel }}. @endif
-                    @if($overdueCount > 0)
-                        <span class="text-red-600 font-semibold">{{ $overdueCount }} timeline memiliki tahap terlambat.</span>
-                    @endif
                 </p>
             </div>
             <form method="GET" class="flex flex-wrap items-center gap-2">
@@ -171,11 +168,6 @@
                                                                 <div class="break-words text-[10px] leading-snug tabular-nums text-gray-500">
                                                                     Rencana: {{ $stage['planned_label'] }}
                                                                 </div>
-                                                                @if($stage['actual_label'])
-                                                                    <div class="mt-1 break-words text-[10px] leading-snug tabular-nums text-gray-400">
-                                                                        Realisasi: {{ $stage['actual_label'] }}
-                                                                    </div>
-                                                                @endif
                                                             </div>
 
                                                             {{-- Kolom kanan: informasi utama (rata kanan) --}}
@@ -187,11 +179,6 @@
                                                                     <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $stageBadge }}">
                                                                         {{ $stage['status_label'] }}
                                                                     </span>
-                                                                    @if($stage['is_overdue'])
-                                                                        <span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-red-600">
-                                                                            <i class="bi bi-exclamation-triangle"></i> Terlambat
-                                                                        </span>
-                                                                    @endif
                                                                 </div>
                                                             </div>
                                                         </div>

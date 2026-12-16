@@ -46,7 +46,6 @@ class TimelineService
                 'planned_date' => ! $isRange ? (($row['planned_date'] ?? null) ?: null) : null,
                 'planned_start_date' => $isRange ? (($row['planned_start_date'] ?? null) ?: null) : null,
                 'planned_end_date' => $isRange ? (($row['planned_end_date'] ?? null) ?: null) : null,
-                'actual_date' => ($row['actual_date'] ?? null) ?: null,
                 'status' => ($row['status'] ?? null) ?: TimelineStage::STATUS_PENDING,
                 'note_type' => ($row['note_type'] ?? null) ?: 'fundamental',
                 'note' => ($row['note'] ?? null) ?: null,

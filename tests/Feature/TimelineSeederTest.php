@@ -35,16 +35,16 @@ class TimelineSeederTest extends TestCase
         $this->assertSame('done', $selesai->progressStatus());
         $this->assertCount(3, $selesai->stages);
 
-        // Skenario berjalan dengan tahap terlambat.
+        // Skenario berjalan.
         $berjalan = Timeline::with('stages')->where('name', 'Rekam Medis Elektronik')->firstOrFail();
         $this->assertSame('in_progress', $berjalan->progressStatus());
         $this->assertSame(25, $berjalan->progressPercent());
-        $this->assertTrue($berjalan->stages->contains(fn (TimelineStage $stage) => $stage->isOverdue()));
+        $this->assertTrue($berjalan->stages->contains(fn (TimelineStage $stage) => $stage->status === 'in_progress'));
 
         // Skenario terhambat.
         $terhambat = Timeline::with('stages')->where('name', 'Upgrade Jaringan Backbone')->firstOrFail();
         $this->assertSame('blocked', $terhambat->progressStatus());
-        $this->assertTrue($terhambat->stages->contains(fn (TimelineStage $stage) => $stage->status === 'blocked' && $stage->isOverdue()));
+        $this->assertTrue($terhambat->stages->contains(fn (TimelineStage $stage) => $stage->status === 'blocked'));
 
         // Skenario belum mulai.
         $belumMulai = Timeline::with('stages')->where('name', 'Aplikasi Antrian Poliklinik')->firstOrFail();

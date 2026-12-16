@@ -139,20 +139,26 @@ return new class extends Migration
                 $stageCreatedAt = $stage->created_at ?? $createdAt;
                 $stageUpdatedAt = $stage->updated_at ?? $stageCreatedAt;
 
-                DB::table('timeline_stages')->insert([
+                $stageAttributes = [
                     'timeline_id' => $timelineId,
                     'stage_name' => mb_substr(trim((string) ($stage->stage_name ?? '')) ?: 'Tahap', 0, 120),
                     'sequence' => (int) ($stage->sequence ?? 1),
                     'planned_date' => $this->dateValue($stage->planned_date ?? null),
                     'planned_start_date' => $this->dateValue($stage->planned_start_date ?? null),
                     'planned_end_date' => $this->dateValue($stage->planned_end_date ?? null),
-                    'actual_date' => $this->dateValue($stage->actual_date ?? null),
                     'status' => $stage->status ?: 'pending',
                     'note_type' => $stage->note_type ?: 'fundamental',
                     'note' => $stage->note,
                     'created_at' => $stageCreatedAt,
                     'updated_at' => $stageUpdatedAt,
-                ]);
+                ];
+
+                // Kolom actual_date dihapus migration 000005; isi hanya bila masih ada.
+                if (Schema::hasColumn('timeline_stages', 'actual_date')) {
+                    $stageAttributes['actual_date'] = $this->dateValue($stage->actual_date ?? null);
+                }
+
+                DB::table('timeline_stages')->insert($stageAttributes);
             }
         }
     }

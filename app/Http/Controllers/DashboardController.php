@@ -124,11 +124,6 @@ class DashboardController extends Controller
 
         $milestoneCards = $this->buildMilestoneCards($timelines, $user);
 
-        $overdueCount = $timelines
-            ->filter(fn (Timeline $timeline) => $timeline->stages
-                ->contains(fn (TimelineStage $stage) => $stage->isOverdue()))
-            ->count();
-
         $selectedCategoryLabel = null;
         if ($selectedCategoryId) {
             $selectedCategoryLabel = $categories->firstWhere('id', $selectedCategoryId)?->name;
@@ -143,7 +138,6 @@ class DashboardController extends Controller
             'selectedCategoryId',
             'selectedCategoryLabel',
             'search',
-            'overdueCount',
             'canSeeAll',
             'milestoneCards',
         ));
@@ -206,8 +200,6 @@ class DashboardController extends Controller
                     'status' => $stage->status,
                     'status_label' => $stage->statusLabel(),
                     'planned_label' => $stage->plannedPeriodLabel(),
-                    'actual_label' => $stage->actual_date?->format('d/m/Y'),
-                    'is_overdue' => $stage->isOverdue(),
                     'note_type' => $stage->note_type,
                     'note_type_label' => $stage->noteTypeLabel(),
                     'note' => $stage->note,

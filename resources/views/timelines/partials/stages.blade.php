@@ -32,15 +32,9 @@
                                 <span class="text-sm font-semibold text-sp-navy">{{ $stage->stage_name }}</span>
                                 <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $stageBadge }}">{{ $stage->statusLabel() }}</span>
                             </div>
-                            @if($stage->isOverdue())
-                                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600"><i class="bi bi-exclamation-triangle"></i> Melewati rencana</span>
-                            @endif
                         </div>
                         <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-500">
                             <span><i class="bi bi-calendar-event"></i> Rencana: {{ $stage->plannedPeriodLabel() }}</span>
-                            @if($stage->actual_date)
-                                <span><i class="bi bi-calendar-check"></i> Realisasi: {{ $stage->actual_date->format('d/m/Y') }}</span>
-                            @endif
                         </div>
                         @if($stage->note)
                             <div class="mt-2 rounded-md px-3 py-2 text-xs {{ $isAlert ? 'bg-amber-50 border border-amber-200 text-amber-900' : 'bg-slate-50 border border-slate-200 text-slate-700' }}">

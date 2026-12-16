@@ -181,7 +181,6 @@ class TimelineController extends Controller
             'timelines.*.planned_date' => ['nullable', 'date'],
             'timelines.*.planned_start_date' => ['nullable', 'date', 'required_with:timelines.*.planned_end_date'],
             'timelines.*.planned_end_date' => ['nullable', 'date', 'after_or_equal:timelines.*.planned_start_date', 'required_with:timelines.*.planned_start_date'],
-            'timelines.*.actual_date' => ['nullable', 'date'],
             'timelines.*.status' => ['required', Rule::in(TimelineStage::STATUSES)],
             'timelines.*.note_type' => ['nullable', Rule::in(TimelineStage::NOTE_TYPES)],
             'timelines.*.note' => ['nullable', 'string', 'max:2000'],
