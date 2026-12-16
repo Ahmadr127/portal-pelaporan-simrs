@@ -104,15 +104,6 @@
                         <div class="p-4 border-b border-gray-100">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
-                                    {{-- <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="inline-flex items-center gap-1 rounded-full bg-sp-primary px-2 py-0.5 text-[11px] font-semibold text-white">
-                                            <i class="bi bi-tag"></i> {{ $card['category'] }}
-                                        </span>
-                                        <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $statusBadge }}">
-                                            {{ $card['status_label'] }}
-                                        </span>
-                                        <span class="text-[11px] text-gray-400">{{ $card['stage_count'] }} tahap</span>
-                                    </div> --}}
                                     <div class="mt-1.5">
                                         @if($card['detail_url'])
                                             <a href="{{ $card['detail_url'] }}" class="text-sm font-bold text-sp-navy hover:text-sp-primary hover:underline">
@@ -126,74 +117,92 @@
                             </div>
                         </div>
 
-                        <div class="p-4 md:px-5 md:py-5">
+                        <div class="bg-white p-4 md:px-5 md:py-5">
                             @if($card['stage_count'] === 0)
                                 <div class="text-xs text-gray-400">Belum ada tahap.</div>
                             @else
-                                <div class="overflow-x-auto pb-1">
-                                    <ol class="flex flex-col md:flex-row md:items-start">
+                                <div class="timeline-scroll -mx-1 overflow-x-auto px-1 pt-2 pb-2">
+                                    <ol class="flex items-stretch">
+                                        @php
+                                            $lineColors = [
+                                                'done' => 'bg-sp-primary',
+                                                'in_progress' => 'bg-blue-500',
+                                                'blocked' => 'bg-red-500',
+                                            ];
+                                        @endphp
                                         @foreach($card['stages'] as $stage)
                                             @php
+                                                $position = $loop->count === 1
+                                                    ? 'single'
+                                                    : ($loop->first ? 'start' : ($loop->last ? 'end' : 'between'));
                                                 $nodeColor = match ($stage['status']) {
                                                     'done' => 'bg-sp-primary',
                                                     'in_progress' => 'bg-blue-500',
                                                     'blocked' => 'bg-red-500',
                                                     default => 'bg-gray-400',
                                                 };
-                                                $statusText = match ($stage['status']) {
-                                                    'done' => 'text-sp-primary',
-                                                    'in_progress' => 'text-blue-600',
-                                                    'blocked' => 'text-red-600',
-                                                    default => 'text-gray-500',
+                                                $stageBadge = match ($stage['status']) {
+                                                    'done' => 'bg-sp-primary/10 text-sp-primary',
+                                                    'in_progress' => 'bg-blue-50 text-blue-700',
+                                                    'blocked' => 'bg-red-50 text-red-700',
+                                                    default => 'bg-gray-100 text-gray-600',
                                                 };
                                                 $noteIsAlert = $stage['note_type'] === 'alert';
+                                                $currentLineColor = $lineColors[$stage['status']] ?? 'bg-gray-300';
+                                                $previousLineColor = $loop->first
+                                                    ? 'bg-transparent'
+                                                    : ($lineColors[$card['stages'][$loop->index - 1]['status']] ?? 'bg-gray-300');
                                             @endphp
-                                            <li class="relative pb-5 pl-5 last:pb-0 md:min-w-[180px] md:flex-1 md:basis-0 md:pb-0 md:pl-0">
-                                                {{-- Garis vertikal untuk tampilan mobile --}}
-                                                @unless($loop->first)
-                                                    <span class="absolute left-[4px] top-0 h-2.5 w-px bg-gray-200 md:hidden" aria-hidden="true"></span>
-                                                @endunless
-                                                @unless($loop->last)
-                                                    <span class="absolute left-[4px] top-2.5 bottom-0 w-px bg-gray-200 md:hidden" aria-hidden="true"></span>
-                                                @endunless
-
-                                                {{-- Node untuk tampilan mobile --}}
-                                                <span class="absolute left-0 top-1 h-3 w-3 rounded-full {{ $nodeColor }} md:hidden" aria-hidden="true"></span>
-
-                                                {{-- Sumbu horizontal dan node untuk tampilan desktop --}}
-                                                <div class="hidden w-full items-center md:flex" aria-hidden="true">
-                                                    <span class="h-0.5 flex-1 {{ $loop->first ? 'bg-transparent' : 'bg-gray-200' }}"></span>
+                                            <li class="flex min-w-[220px] flex-1 flex-col">
+                                                {{-- Garis horizontal dan node --}}
+                                                <div class="flex w-full items-center" aria-hidden="true">
+                                                    <span class="h-0.5 flex-1 {{ $previousLineColor }}"></span>
                                                     <span class="h-3 w-3 shrink-0 rounded-full ring-4 ring-white {{ $nodeColor }}"></span>
-                                                    <span class="h-0.5 flex-1 {{ $loop->last ? 'bg-transparent' : 'bg-gray-200' }}"></span>
+                                                    <span class="h-0.5 flex-1 {{ $loop->last ? 'bg-transparent' : $currentLineColor }}"></span>
                                                 </div>
 
-                                                <div class="md:flex md:flex-col md:items-center md:px-3 md:text-center">
-                                                    <div class="text-xs font-semibold leading-snug text-sp-navy md:mt-2.5 md:max-w-[220px]">
-                                                        {{ $stage['stage_name'] }}
-                                                    </div>
-                                                    <div class="mt-0.5 text-[11px] tabular-nums text-gray-500">
-                                                        {{ $stage['planned_label'] }}
-                                                    </div>
-                                                    @if($stage['actual_label'])
-                                                        <div class="text-[10px] tabular-nums text-gray-400">
-                                                            Realisasi: {{ $stage['actual_label'] }}
+                                                {{-- Card milestone di bawah node: struktur dua kolom (50:50) yang sama untuk semua posisi --}}
+                                                <div class="mt-2.5 flex flex-1 flex-col px-1.5">
+                                                    <div class="flex h-full flex-1 flex-col rounded-lg border border-[#E2E8F0] bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.05)]"
+                                                         data-milestone-position="{{ $position }}">
+                                                        <div class="grid grid-cols-2 gap-3">
+                                                            {{-- Kolom kiri: informasi tanggal (rata kiri, sekunder) --}}
+                                                            <div class="min-w-0 text-left">
+                                                                <div class="break-words text-[10px] leading-snug tabular-nums text-gray-500">
+                                                                    Rencana: {{ $stage['planned_label'] }}
+                                                                </div>
+                                                                @if($stage['actual_label'])
+                                                                    <div class="mt-1 break-words text-[10px] leading-snug tabular-nums text-gray-400">
+                                                                        Realisasi: {{ $stage['actual_label'] }}
+                                                                    </div>
+                                                                @endif
+                                                            </div>
+
+                                                            {{-- Kolom kanan: informasi utama (rata kanan) --}}
+                                                            <div class="min-w-0 text-right">
+                                                                <div class="break-words text-sm font-semibold leading-snug text-sp-navy">
+                                                                    {{ $stage['stage_name'] }}
+                                                                </div>
+                                                                <div class="mt-1.5 flex flex-wrap items-center justify-end gap-1">
+                                                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $stageBadge }}">
+                                                                        {{ $stage['status_label'] }}
+                                                                    </span>
+                                                                    @if($stage['is_overdue'])
+                                                                        <span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-red-600">
+                                                                            <i class="bi bi-exclamation-triangle"></i> Terlambat
+                                                                        </span>
+                                                                    @endif
+                                                                </div>
+                                                            </div>
                                                         </div>
-                                                    @endif
-                                                    <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 md:justify-center">
-                                                        <span class="text-[10px] font-semibold {{ $statusText }}">{{ $stage['status_label'] }}</span>
-                                                        @if($stage['is_overdue'])
-                                                            <span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-red-600">
-                                                                <i class="bi bi-exclamation-triangle"></i> Terlambat
-                                                            </span>
+
+                                                        @if($stage['note'])
+                                                            <div class="mt-2.5 border-t border-gray-200 pt-2 text-[10px] leading-relaxed {{ $noteIsAlert ? 'text-amber-700' : 'text-gray-600' }}">
+                                                                <span class="font-semibold">{{ $stage['note_type_label'] }}:</span>
+                                                                <span class="whitespace-pre-line break-words">{{ $stage['note'] }}</span>
+                                                            </div>
                                                         @endif
                                                     </div>
-                                                    @if($stage['note'])
-                                                        <div class="mt-1.5 max-w-sm text-[11px] leading-snug {{ $noteIsAlert ? 'text-amber-700' : 'text-gray-500' }} md:mx-auto md:max-w-[240px]">
-                                                            <i class="bi {{ $noteIsAlert ? 'bi-exclamation-triangle' : 'bi-info-circle' }}"></i>
-                                                            <span class="font-semibold">{{ $stage['note_type_label'] }}:</span>
-                                                            <span class="whitespace-pre-line">{{ $stage['note'] }}</span>
-                                                        </div>
-                                                    @endif
                                                 </div>
                                             </li>
                                         @endforeach

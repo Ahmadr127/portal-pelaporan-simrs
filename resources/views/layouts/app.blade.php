@@ -26,7 +26,7 @@
     
     <script src="{{ asset('js/sidebar.js') }}"></script>
 </head>
-<body class="bg-gray-100 overflow-x-hidden h-screen">
+<body class="bg-[#F8FAFC] overflow-x-hidden h-screen">
  
     <div x-data="sidebarComponent()" x-init="init()" class="h-full flex overflow-x-hidden">
         
@@ -188,7 +188,7 @@
                 </div>
             </header>
 
-            <main class="flex-1 p-4 sm:p-6 lg:p-8 bg-gray-50 overflow-y-auto overflow-x-hidden max-w-full">
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 bg-[#F8FAFC] overflow-y-auto overflow-x-hidden max-w-full">
                 @yield('content')
             </main>
         </div>

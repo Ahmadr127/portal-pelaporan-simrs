@@ -186,8 +186,14 @@ class DashboardMilestoneTest extends TestCase
             ->assertDontSee('#1')
             ->assertDontSee('#2')
             ->assertDontSee('#3')
-            ->assertSee('md:flex-row', false)
-            ->assertSee('md:hidden', false)
+            ->assertSee('overflow-x-auto', false)
+            ->assertDontSee('data-align=', false)
+            ->assertSeeInOrder([
+                'data-milestone-position="start"',
+                'data-milestone-position="between"',
+                'data-milestone-position="end"',
+            ], false)
+            ->assertSee('Rencana: 01/12/2026 – 05/12/2026')
             ->assertSee('Terlambat')
             ->assertSee(route('timelines.show', $timeline))
             ->assertDontSee('Gantt Chart')
@@ -223,8 +229,60 @@ class DashboardMilestoneTest extends TestCase
         $this->assertSame('Peluncuran', $card['stages'][2]['stage_name']);
         $this->assertArrayNotHasKey('is_go_live', $card['stages'][2]);
 
+        $html = $response->getContent();
+        // Semua card identik: grid dua kolom 50:50, kolom kiri rata kiri, kolom kanan rata kanan.
+        $this->assertSame(3, substr_count($html, 'grid grid-cols-2 gap-3'));
+        $this->assertSame(3, substr_count($html, 'min-w-0 text-left'));
+        $this->assertSame(3, substr_count($html, 'min-w-0 text-right'));
+        // Hanya tahap yang memiliki keterangan yang merender bagian bawah.
+        $this->assertSame(2, substr_count($html, 'mt-2.5 border-t border-gray-200 pt-2'));
+
         // Statistik pelaporan tetap dihitung dari complaint_reports.
         $this->assertSame(1, $this->statsByLabel($response)['Total Pelaporan']);
+    }
+
+    public function test_struktur_card_milestone_konsisten_untuk_setiap_posisi(): void
+    {
+        $admin = $this->userWith(['view_dashboard', 'manage_timelines']);
+        $category = TimelineCategory::create(['name' => 'SIMRS', 'is_active' => true]);
+
+        $this->makeTimeline($admin, $category, ['name' => 'Timeline Tiga Tahap'], [
+            ['stage_name' => 'Tahap Awal', 'planned_date' => '2026-12-01', 'status' => 'done'],
+            ['stage_name' => 'Tahap Tengah', 'planned_date' => '2026-12-10', 'status' => 'in_progress'],
+            ['stage_name' => 'Tahap Akhir', 'planned_date' => '2026-12-20', 'status' => 'pending'],
+        ]);
+        $this->makeTimeline($admin, $category, ['name' => 'Timeline Satu Tahap'], [
+            ['stage_name' => 'Tahap Tunggal', 'planned_date' => '2026-12-15', 'status' => 'done'],
+        ]);
+
+        $multi = $this->actingAs($admin)->get(route('dashboard', ['year' => 2026, 'q' => 'Timeline Tiga Tahap']));
+        $multi->assertOk()
+            ->assertDontSee('data-align=', false)
+            ->assertSeeInOrder([
+                'data-milestone-position="start"',
+                'data-milestone-position="between"',
+                'data-milestone-position="end"',
+            ], false)
+            ->assertSeeInOrder(['Tahap Awal', 'Tahap Tengah', 'Tahap Akhir']);
+
+        $multiHtml = $multi->getContent();
+        $this->assertSame(3, substr_count($multiHtml, 'grid grid-cols-2 gap-3'));
+        $this->assertSame(3, substr_count($multiHtml, 'min-w-0 text-left'));
+        $this->assertSame(3, substr_count($multiHtml, 'min-w-0 text-right'));
+
+        $single = $this->actingAs($admin)->get(route('dashboard', ['year' => 2026, 'q' => 'Timeline Satu Tahap']));
+        $single->assertOk()
+            ->assertSee('data-milestone-position="single"', false)
+            ->assertDontSee('data-milestone-position="start"', false)
+            ->assertDontSee('data-milestone-position="end"', false)
+            ->assertDontSee('data-align=', false)
+            ->assertSeeInOrder(['Rencana: 15/12/2026', 'Tahap Tunggal'], false);
+
+        $singleHtml = $single->getContent();
+        $this->assertSame(1, substr_count($singleHtml, 'grid grid-cols-2 gap-3'));
+        $this->assertSame(1, substr_count($singleHtml, 'min-w-0 text-left'));
+        $this->assertSame(1, substr_count($singleHtml, 'min-w-0 text-right'));
+        $this->assertSame(0, substr_count($singleHtml, 'mt-2.5 border-t border-gray-200 pt-2'));
     }
 
     public function test_tautan_detail_milestone_hanya_untuk_pemegang_manage_timelines(): void
