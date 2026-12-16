@@ -64,18 +64,36 @@
                     <div class="text-xs text-gray-500">{{ $unitMonthlyChart['total'] }} pengajuan dalam rentang</div>
                 </x-slot>
 
-                <x-table :columns="['Waktu', 'Unit', 'Keluhan', 'Pelapor', 'Status']" class="border-0 rounded-none shadow-none" empty="Belum ada pengajuan pada rentang ini.">
+                <x-table :columns="['Waktu', 'Unit', 'Keluhan', 'Pelapor', 'Status', 'Aksi']" class="border-0 rounded-none shadow-none" empty="Belum ada pengajuan pada rentang ini.">
                     @foreach($reportList as $report)
-                        <tr class="hover:bg-gray-50 align-top">
+                        @php
+                            $canViewReportDetail = $user->hasPermission('view_all_complaint_reports')
+                                || $user->canDecideComplaintReports()
+                                || ((int) $report->created_by === (int) $user->id && $user->hasPermission('manage_complaint_reports'));
+                            $reportDetailUrl = $canViewReportDetail ? route('complaint-reports.show', $report) : null;
+                            $firstComplaint = $report->items->first()?->keluhan ?? $report->keluhan;
+                        @endphp
+                        <tr class="hover:bg-gray-50 align-top {{ $reportDetailUrl ? 'cursor-pointer' : '' }}"
+                            @if($reportDetailUrl) onclick="window.location.href = '{{ $reportDetailUrl }}'" @endif>
                             <td class="px-4 py-2.5 text-xs whitespace-nowrap">{{ $report->created_at?->format('d/m/Y H:i') }}</td>
                             <td class="px-4 py-2.5 text-sm">{{ $report->unit_name ?: '—' }}</td>
                             <td class="px-4 py-2.5 text-sm text-gray-700">
-                                @php $firstComplaint = $report->items->first()?->keluhan ?? $report->keluhan; @endphp
-                                <div class="max-w-[420px] truncate" title="{{ $firstComplaint }}">{{ $firstComplaint }}</div>
+                                @if($reportDetailUrl)
+                                    <a href="{{ $reportDetailUrl }}" class="font-medium text-sp-navy hover:text-sp-primary hover:underline">
+                                        <div class="max-w-[420px] truncate" title="{{ $firstComplaint }}">{{ $firstComplaint }}</div>
+                                    </a>
+                                @else
+                                    <div class="max-w-[420px] truncate" title="{{ $firstComplaint }}">{{ $firstComplaint }}</div>
+                                @endif
                             </td>
                             <td class="px-4 py-2.5 text-xs">{{ $report->creator->name ?? $report->creator->username ?? '—' }}</td>
                             <td class="px-4 py-2.5">
                                 <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold {{ match($report->status) { 'done', 'selesai' => 'bg-emerald-100 text-emerald-800', 'in_progress' => 'bg-blue-100 text-blue-800', 'blocked', 'rejected' => 'bg-red-100 text-red-800', default => 'bg-sky-100 text-sky-800' } }}">{{ $report->statusLabel() }}</span>
+                            </td>
+                            <td class="px-4 py-2.5">
+                                @if($reportDetailUrl)
+                                    <a href="{{ $reportDetailUrl }}" class="action-btn">Detail</a>
+                                @endif
                             </td>
                         </tr>
                     @endforeach
@@ -109,6 +127,7 @@
         </div>
     </div>
 
+    @if($canViewMilestones)
     <div class="space-y-3">
         <div class="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-3">
             <div>
@@ -295,5 +314,6 @@
             </x-card>
         @endif
     </div>
+    @endif
 </div>
 @endsection

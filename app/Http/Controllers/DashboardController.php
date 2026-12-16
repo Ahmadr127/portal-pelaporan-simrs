@@ -172,18 +172,24 @@ class DashboardController extends Controller
             ->sortDesc()
             ->values();
 
-        $timelines = $applyScope(Timeline::query())
-            ->with([
-                'category:id,name',
-                'creator:id,name,username',
-                'stages',
-            ])
-            ->orderByDesc('id')
-            ->get()
-            ->filter(fn (Timeline $timeline) => $this->timelineMatchesYear($timeline, $selectedYear))
-            ->values();
+        // Section Milestone Timeline hanya untuk pemegang manage_timelines,
+        // konsisten dengan menu Timeline dan route CRUD timeline.
+        $canViewMilestones = $user->canManageTimelines();
 
-        $milestoneCards = $this->buildMilestoneCards($timelines, $user);
+        $timelines = $canViewMilestones
+            ? $applyScope(Timeline::query())
+                ->with([
+                    'category:id,name',
+                    'creator:id,name,username',
+                    'stages',
+                ])
+                ->orderByDesc('id')
+                ->get()
+                ->filter(fn (Timeline $timeline) => $this->timelineMatchesYear($timeline, $selectedYear))
+                ->values()
+            : collect();
+
+        $milestoneCards = $canViewMilestones ? $this->buildMilestoneCards($timelines, $user) : [];
 
         $selectedCategoryLabel = null;
         if ($selectedCategoryId) {
@@ -204,6 +210,7 @@ class DashboardController extends Controller
             'reportList',
             'reportUnits',
             'reportFilters',
+            'canViewMilestones',
             'milestoneCards',
         ));
     }
