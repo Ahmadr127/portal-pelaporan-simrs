@@ -196,8 +196,7 @@ class DashboardMilestoneTest extends TestCase
             ->assertDontSee('Terlambat')
             ->assertSee(route('timelines.show', $timeline))
             ->assertDontSee('Gantt Chart')
-            ->assertDontSee('data-gantt-scroller', false)
-            ->assertDontSee('Keluhan pelaporan bukan milestone.');
+            ->assertDontSee('data-gantt-scroller', false);
 
         $cards = $response->viewData('milestoneCards');
         $this->assertCount(1, $cards);
@@ -410,6 +409,81 @@ class DashboardMilestoneTest extends TestCase
 
         $default = $this->actingAs($user)->get(route('dashboard'));
         $this->assertSame((int) now()->year, $default->viewData('selectedYear'));
+    }
+
+    public function test_dashboard_menampilkan_diagram_pengajuan_per_bulan_per_unit(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 16)->setTime(10, 0));
+
+        $admin = $this->userWith(['view_dashboard', 'view_all_complaint_reports'], 'Admin');
+        $owner = $this->userWith(['view_dashboard'], 'Pemilik');
+
+        $makeAt = function (User $user, int $unitId, string $unitName, string $createdAt): void {
+            $report = $this->makeReport($user, ComplaintReport::STATUS_SUBMITTED, 'Pengajuan diagram.');
+            $report->forceFill([
+                'unit_id' => $unitId,
+                'unit_name' => $unitName,
+                'created_at' => $createdAt,
+            ])->save();
+        };
+
+        $makeAt($admin, 23, 'Instalasi Farmasi', '2026-01-15 10:00:00');
+        $makeAt($admin, 23, 'Instalasi Farmasi', '2026-01-20 10:00:00');
+        $makeAt($admin, 23, 'Instalasi Farmasi', '2026-03-10 10:00:00');
+        $makeAt($admin, 24, 'Instalasi Gizi', '2026-02-05 10:00:00');
+        $makeAt($admin, 24, 'Instalasi Gizi', '2026-03-01 10:00:00');
+        $makeAt($admin, 24, 'Instalasi Gizi', '2026-03-02 10:00:00');
+        $makeAt($admin, 24, 'Instalasi Gizi', '2026-03-03 10:00:00');
+        $makeAt($owner, 23, 'Instalasi Farmasi', '2026-02-11 10:00:00');
+
+        $response = $this->actingAs($admin)->get(route('dashboard'));
+        $response->assertOk()
+            ->assertSee('Pengajuan per Bulan per Unit')
+            ->assertSee('List Pengajuan')
+            ->assertSee('Jan 2026 – Des 2026');
+
+        // Default rentang 12 bulan (Jan–Des tahun berjalan), bukan sebulan.
+        $chart = $response->viewData('unitMonthlyChart');
+        $this->assertCount(12, $chart['labels']);
+        $this->assertSame('Jan 2026', $chart['labels'][0]);
+        $this->assertSame('Des 2026', $chart['labels'][11]);
+        $this->assertSame('Jan 2026 – Des 2026', $chart['period_label']);
+        $this->assertSame(2, $chart['unit_count']);
+        $this->assertSame(8, $chart['total']);
+
+        $byUnit = collect($chart['datasets'])->keyBy('label');
+        $this->assertSame([2, 1, 1], array_slice($byUnit['Instalasi Farmasi']['data'], 0, 3));
+        $this->assertSame([0, 1, 3], array_slice($byUnit['Instalasi Gizi']['data'], 0, 3));
+        $this->assertSame(12, count($byUnit['Instalasi Farmasi']['data']));
+
+        // Tanpa view_all, diagram hanya memuat pelaporan sendiri.
+        $own = $this->actingAs($owner)->get(route('dashboard'));
+        $own->assertOk();
+        $ownChart = $own->viewData('unitMonthlyChart');
+        $this->assertCount(12, $ownChart['labels']);
+        $this->assertSame(1, $ownChart['unit_count']);
+        $this->assertSame(1, $ownChart['total']);
+        $this->assertSame('Instalasi Farmasi', $ownChart['datasets'][0]['label']);
+        $this->assertSame(1, $ownChart['datasets'][0]['data'][1]);
+        $this->assertSame(0, $ownChart['datasets'][0]['data'][0]);
+
+        // Filter pencarian + unit + rentang memengaruhi tabel dan diagram.
+        $filtered = $this->actingAs($admin)->get(route('dashboard', [
+            'report_search' => 'Pengajuan diagram.',
+            'report_unit_id' => 24,
+            'date_from' => '2026-01-01',
+            'date_to' => '2026-03-31',
+        ]));
+        $filtered->assertOk();
+        $filteredChart = $filtered->viewData('unitMonthlyChart');
+        $this->assertSame(['Jan 2026', 'Feb 2026', 'Mar 2026'], $filteredChart['labels']);
+        $this->assertSame(1, $filteredChart['unit_count']);
+        $this->assertSame([0, 1, 3], $filteredChart['datasets'][0]['data']);
+        $this->assertSame('Instalasi Gizi', $filteredChart['datasets'][0]['label']);
+
+        $filteredList = $filtered->viewData('reportList');
+        $this->assertCount(4, $filteredList);
+        $this->assertTrue($filteredList->every(fn ($report) => $report->unit_name === 'Instalasi Gizi'));
     }
 
 }

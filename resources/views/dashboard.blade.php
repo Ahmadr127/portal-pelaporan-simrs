@@ -21,6 +21,94 @@
         @endforeach
     </div>
 
+    <div class="space-y-4">
+        <form method="GET" class="bg-white rounded-lg border border-gray-200 shadow-sm px-4 py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
+            <input type="hidden" name="year" value="{{ $selectedYear }}">
+            <input type="hidden" name="category_id" value="{{ $selectedCategoryId }}">
+            <input type="hidden" name="q" value="{{ $search }}">
+            <div class="sm:col-span-2">
+                <label for="report-search" class="block text-xs font-semibold text-gray-600 mb-1">Cari Pengajuan</label>
+                <input id="report-search" type="text" name="report_search" value="{{ $reportFilters['search'] ?? '' }}" placeholder="Keluhan / kategori / unit / pelapor..."
+                       class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+            </div>
+            <div>
+                <label for="report-unit" class="block text-xs font-semibold text-gray-600 mb-1">Unit</label>
+                <select id="report-unit" name="report_unit_id" class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+                    <option value="">Semua Unit</option>
+                    @foreach($reportUnits as $unit)
+                        <option value="{{ $unit->id }}" @selected((string) ($reportFilters['unit_id'] ?? '') === (string) $unit->id)>{{ $unit->nama_unit }}{{ $unit->kode_unit ? ' ('.$unit->kode_unit.')' : '' }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="report-date-from" class="block text-xs font-semibold text-gray-600 mb-1">Dari Tanggal</label>
+                <input id="report-date-from" type="date" name="date_from" value="{{ $reportFilters['date_from'] ?? '' }}"
+                       class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+            </div>
+            <div>
+                <label for="report-date-to" class="block text-xs font-semibold text-gray-600 mb-1">Sampai Tanggal</label>
+                <input id="report-date-to" type="date" name="date_to" value="{{ $reportFilters['date_to'] ?? '' }}"
+                       class="w-full px-3 py-1.5 text-sm border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-sp-primary/20 focus:border-sp-primary">
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="submit" class="px-3 py-1.5 text-sm font-semibold text-white rounded-md bg-sp-primary hover:bg-sp-primary-dark"><i class="bi bi-search"></i> Filter</button>
+                <a href="{{ route('dashboard', array_filter(['year' => $selectedYear, 'category_id' => $selectedCategoryId, 'q' => $search])) }}" class="px-3 py-1.5 text-sm font-semibold text-gray-600 border border-gray-300 rounded-md bg-white hover:bg-gray-50">Reset</a>
+            </div>
+        </form>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
+            <x-card padding="false" class="xl:col-span-2">
+                <x-slot name="title">List Pengajuan</x-slot>
+                <x-slot name="subtitle">Pengajuan terbaru dalam rentang terpilih.</x-slot>
+                <x-slot name="actions">
+                    <div class="text-xs text-gray-500">{{ $unitMonthlyChart['total'] }} pengajuan dalam rentang</div>
+                </x-slot>
+
+                <x-table :columns="['Waktu', 'Unit', 'Keluhan', 'Pelapor', 'Status']" class="border-0 rounded-none shadow-none" empty="Belum ada pengajuan pada rentang ini.">
+                    @foreach($reportList as $report)
+                        <tr class="hover:bg-gray-50 align-top">
+                            <td class="px-4 py-2.5 text-xs whitespace-nowrap">{{ $report->created_at?->format('d/m/Y H:i') }}</td>
+                            <td class="px-4 py-2.5 text-sm">{{ $report->unit_name ?: '—' }}</td>
+                            <td class="px-4 py-2.5 text-sm text-gray-700">
+                                @php $firstComplaint = $report->items->first()?->keluhan ?? $report->keluhan; @endphp
+                                <div class="max-w-[420px] truncate" title="{{ $firstComplaint }}">{{ $firstComplaint }}</div>
+                            </td>
+                            <td class="px-4 py-2.5 text-xs">{{ $report->creator->name ?? $report->creator->username ?? '—' }}</td>
+                            <td class="px-4 py-2.5">
+                                <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold {{ match($report->status) { 'done', 'selesai' => 'bg-emerald-100 text-emerald-800', 'in_progress' => 'bg-blue-100 text-blue-800', 'blocked', 'rejected' => 'bg-red-100 text-red-800', default => 'bg-sky-100 text-sky-800' } }}">{{ $report->statusLabel() }}</span>
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            </x-card>
+
+            <x-card>
+                <x-slot name="title">Pengajuan per Bulan per Unit</x-slot>
+                <x-slot name="subtitle">
+                    Jumlah pengajuan setiap bulan untuk masing-masing unit yang pernah mengajukan.
+                    @if($unitMonthlyChart['period_label']) Periode {{ $unitMonthlyChart['period_label'] }}. @endif
+                </x-slot>
+                <x-slot name="actions">
+                    <div class="text-right text-xs text-gray-500">
+                        <div><span class="font-bold text-sp-navy">{{ $unitMonthlyChart['unit_count'] }}</span> unit</div>
+                    </div>
+                </x-slot>
+
+                @if(!empty($unitMonthlyChart['datasets']))
+                    <x-chart
+                        type="bar"
+                        :labels="$unitMonthlyChart['labels']"
+                        :datasets="$unitMonthlyChart['datasets']"
+                        :options="['scales' => ['x' => ['stacked' => true], 'y' => ['stacked' => true, 'beginAtZero' => true, 'ticks' => ['precision' => 0]]]]"
+                        :height="240"
+                    />
+                @else
+                    <div class="py-8 text-center text-sm text-gray-400">Belum ada pengajuan untuk diagram.</div>
+                @endif
+            </x-card>
+        </div>
+    </div>
+
     <div class="space-y-3">
         <div class="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-3">
             <div>
@@ -87,17 +175,10 @@
                 </div>
             </x-card>
         @else
-            <div class="grid grid-cols-1 gap-4">
-                @foreach($milestoneCards as $card)
-                    @php
-                        $statusBadge = match ($card['status']) {
-                            'done' => 'bg-sp-primary text-white',
-                            'in_progress' => 'bg-blue-600 text-white',
-                            'blocked' => 'bg-red-600 text-white',
-                            default => 'bg-gray-500 text-white',
-                        };
-                    @endphp
-                    <x-card padding="false">
+            <x-card padding="false">
+                <div class="divide-y divide-gray-100">
+                    @foreach($milestoneCards as $card)
+                        <section aria-label="{{ $card['name'] }}">
                         <div class="p-4 border-b border-gray-100">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
@@ -208,9 +289,10 @@
                                 </div>
                             @endif
                         </div>
-                    </x-card>
-                @endforeach
-            </div>
+                        </section>
+                    @endforeach
+                </div>
+            </x-card>
         @endif
     </div>
 </div>
